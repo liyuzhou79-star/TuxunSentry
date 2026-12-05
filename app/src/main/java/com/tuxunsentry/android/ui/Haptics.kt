@@ -1,8 +1,8 @@
 package com.tuxunsentry.android.ui
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.tuxunsentry.android.logic.VibrationHelper
@@ -31,15 +31,15 @@ fun rememberHaptics(): (HapticKind) -> Unit {
         { kind ->
             when (kind) {
                 HapticKind.Tap ->
-                    feedback.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
                 HapticKind.Toggle ->
-                    feedback.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                    feedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                 HapticKind.Confirm ->
-                    feedback.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                    feedback.performHapticFeedback(HapticFeedbackType.Confirm)
                 HapticKind.Reject ->
-                    feedback.performHapticFeedback(HapticFeedbackConstants.REJECT)
+                    feedback.performHapticFeedback(HapticFeedbackType.Reject)
                 HapticKind.LongPress ->
-                    feedback.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    feedback.performHapticFeedback(HapticFeedbackType.LongPress)
                 HapticKind.Success -> VibrationHelper.success(context)
                 HapticKind.Error -> VibrationHelper.error(context)
             }

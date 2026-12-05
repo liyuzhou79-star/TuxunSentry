@@ -1569,11 +1569,12 @@ fun ThemeSettingsScreen(
                     modifier = Modifier.weight(1f),
                 )
                 // 小预览卡：当前调色盘渐变＋App 名＋调色盘名，纯展示主题效果。
+                val (previewFrom, previewTo) = statusGradient(settings, dark)
                 Box(
                     modifier = Modifier
                         .size(width = 112.dp, height = 64.dp)
                         .background(
-                            Brush.linearGradient(statusGradient(settings, dark)),
+                            Brush.linearGradient(listOf(previewFrom, previewTo)),
                             MaterialTheme.shapes.large,
                         )
                         .padding(8.dp),
