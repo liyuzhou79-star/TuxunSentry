@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
@@ -931,9 +933,7 @@ fun SettingsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .androidx.compose.foundation.verticalScroll(
-                            androidx.compose.foundation.rememberScrollState(),
-                        ),
+                        .verticalScroll(rememberScrollState()),
                 ) {
                     Text(text = crashLog, style = MaterialTheme.typography.bodySmall)
                 }

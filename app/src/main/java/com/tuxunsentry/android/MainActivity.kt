@@ -171,7 +171,7 @@ private fun openBatteryOptimizationSettings(context: android.content.Context) {
     }
 }
 
-/** 首启权限页：一次要齐五项，逐项写清用途，没开的逐项带去开。 */
+/** 首启权限页：一次要齐六项，逐项写清用途，没开的逐项带去开。 */
 @Composable
 private fun OnboardingGate(
     onEnter: () -> Unit,
@@ -258,6 +258,7 @@ private fun OnboardingGate(
                     activity.startActivity(Intent(Settings.ACTION_SETTINGS))
                 }
             },
+        ),
         com.tuxunsentry.android.ui.OnboardingItem(
             title = Strings.permBattery,
             desc = Strings.permBatteryDesc,
