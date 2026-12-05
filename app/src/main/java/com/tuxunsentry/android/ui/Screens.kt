@@ -522,8 +522,6 @@ fun HomeScreen(
     }
     val statusSub = when {
         detection.mode == UsbMode.DISCONNECTED -> Strings.statusNotConnectedBody
-        detection.verdict == Verdict.SUSPICIOUS -> Strings.statusSuspicious
-        detection.mode.isDataMode -> Strings.modeName(detection.mode)
         else -> Strings.modeName(detection.mode)
     }
     // 状态卡渐变：安全／未连接走紫色调色盘，可疑走红、警告走黄。
@@ -675,7 +673,7 @@ fun HomeScreen(
         if (detection.mode != UsbMode.DISCONNECTED) {
             item {
                 InfoRowCard(
-                    Strings.deviceLabel,
+                    Strings.peerDeviceLabel,
                     detection.deviceName.ifBlank { Strings.unknown },
                 )
             }

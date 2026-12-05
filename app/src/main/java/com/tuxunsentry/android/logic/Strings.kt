@@ -20,6 +20,7 @@ object Strings {
     val statPlugged get() = tr("今天插线", "Plugged in today")
     val statDenied get() = tr("今天拒绝", "Refused today")
     val systemLabel get() = tr("系统", "System")
+    val peerDeviceLabel get() = tr("对方设备", "Connected device")
     val authorizerLabel get() = tr("正在使用的授权者", "Active authorizer")
     val currentModeLabel get() = tr("当前 USB 模式", "Current USB mode")
     val noAuthorizer get() = tr("无", "None")
