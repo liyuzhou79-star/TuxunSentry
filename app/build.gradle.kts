@@ -7,8 +7,14 @@ plugins {
 
 android {
     namespace = "com.tuxunsentry.android"
-    // Compose BOM 2026.11.01 要求 compileSdk 37（Kotlin 2.2+）。
-    compileSdk = 37
+    // Compose BOM 2026.11.01（Compose 1.13）要求 compileSdk 至少
+    // 37.1——plain 的 37（即 37.0）会在 checkDebugAarMetadata 被
+    // 拦（CI 47534102849 实测）。AGP 9 的写法是 minorApiLevel。
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.tuxunsentry.android"
