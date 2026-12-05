@@ -12,12 +12,16 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -29,9 +33,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -398,6 +402,34 @@ private fun SentryApp(
     val records = remember(recordsVersion, resumeTick) { SentryState.records() }
     val context = androidx.compose.ui.platform.LocalContext.current
 
+    // 关于／主题页是页内子页：系统返回先回上一页，不许直接退出 App。
+    // （targetSdk 37，预测性返回手势系统默认开，Manifest 也显式开了。）
+    val haptics = rememberHaptics()
+    BackHandler(enabled = showAbout) {
+        haptics(HapticKind.Tap)
+        showAbout = false
+    }
+    BackHandler(enabled = showTheme) {
+        haptics(HapticKind.Tap)
+        showTheme = false
+    }
+
+    // 切回仅充电有了结果：App 内弹一句 Toast（震动＋通知本来就有，
+    // 这句是给眼睛看的，只弹一次）。
+    val switchBackResult by SentryState.switchBackResult.collectAsState()
+    var lastSwitchToast by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(switchBackResult) {
+        val r = switchBackResult
+        if (r != null && r != lastSwitchToast) {
+            lastSwitchToast = r
+            Toast.makeText(
+                context,
+                if (r) Strings.switchBackDone else Strings.switchFailedShort,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
     // 今日统计：今天插了几次、拒绝几次。
     val todayStart = remember {
         Calendar.getInstance().apply {
@@ -598,6 +630,22 @@ private fun SentryApp(
                 dismissOnClickOutside = false,
             ),
         ) {
+            // App 内确认窗进场：从下往上滑入＋放大＋淡入，跟悬浮窗同一套。
+            AnimatedVisibility(
+                visible = true,
+                enter = slideInVertically(
+                    animationSpec = motionScheme.defaultSpatialSpec(),
+                    initialOffsetY = { it / 4 },
+                ) + scaleIn(
+                    animationSpec = motionScheme.defaultSpatialSpec(),
+                    initialScale = 0.88f,
+                ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec()),
+                exit = fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
+                    scaleOut(
+                        animationSpec = motionScheme.fastSpatialSpec(),
+                        targetScale = 0.94f,
+                    ),
+            ) {
             ConfirmCard(
                 detection = p.detection,
                 isOtg = p.isOtg,
@@ -606,6 +654,7 @@ private fun SentryApp(
                 onAllow = { SentryState.allowPending(context) },
                 onDeny = { SentryState.denyPending(context) },
             )
+            }
         }
     }
 }
@@ -653,7 +702,7 @@ private fun FloatingNavBar(
                             onTab(0)
                         }
                     },
-                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                    icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
                     weight = 1f,
                 )
                 toggleableItem(
@@ -665,7 +714,7 @@ private fun FloatingNavBar(
                             onTab(1)
                         }
                     },
-                    icon = { Icon(Icons.Filled.History, contentDescription = null) },
+                    icon = { Icon(Icons.Outlined.History, contentDescription = null) },
                     weight = 1f,
                 )
                 toggleableItem(
@@ -677,7 +726,7 @@ private fun FloatingNavBar(
                             onTab(2)
                         }
                     },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
                     weight = 1f,
                 )
             }

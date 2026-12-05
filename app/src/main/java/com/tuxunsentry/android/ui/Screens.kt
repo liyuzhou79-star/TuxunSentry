@@ -5,6 +5,12 @@ package com.tuxunsentry.android.ui
 // 排版照 InstallerX Revived 三张截图：淡紫底、大标题、分组分组卡、
 // 悬浮胶囊导航栏。只学排版和风格，文案和内容全是 USB哨兵自己的。
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,26 +33,28 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.BlurOn
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.BlurOn
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.NightsStay
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Update
-import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Contrast
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NightsStay
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Update
+import androidx.compose.material.icons.outlined.Usb
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -64,6 +72,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -266,7 +275,7 @@ fun NavRowCard(
         onClick = onClick,
         trailing = {
             Icon(
-                imageVector = Icons.Filled.ChevronRight,
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -355,9 +364,9 @@ fun ConfirmCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = when {
-                        suspicious -> Icons.Filled.WarningAmber
-                        warning -> Icons.Filled.WarningAmber
-                        else -> Icons.Filled.Usb
+                        suspicious -> Icons.Outlined.WarningAmber
+                        warning -> Icons.Outlined.WarningAmber
+                        else -> Icons.Outlined.Usb
                     },
                     contentDescription = null,
                     tint = if (suspicious) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
@@ -392,7 +401,7 @@ fun ConfirmCard(
                 for (reason in detection.reasons) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Filled.WarningAmber,
+                            imageVector = Icons.Outlined.WarningAmber,
                             contentDescription = null,
                             tint = if (suspicious) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(18.dp),
@@ -486,7 +495,7 @@ fun OnboardingScreen(
     ) {
         item {
             Icon(
-                imageVector = Icons.Filled.Security,
+                imageVector = Icons.Outlined.Security,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(48.dp).padding(top = 24.dp),
@@ -634,12 +643,11 @@ fun HomeScreen(
 ) {
     val dark = resolveDark(settings, androidx.compose.foundation.isSystemInDarkTheme())
     val haptics = rememberHaptics()
-    val statusText = when {
-        detection.mode == UsbMode.DISCONNECTED -> Strings.statusNotConnected
-        detection.verdict == Verdict.SUSPICIOUS -> Strings.statusSuspicious
-        detection.verdict == Verdict.WARNING -> Strings.statusWarning
-        detection.mode.isDataMode -> Strings.statusData
-        else -> Strings.statusCharging
+    // 可疑／警告一出现就两下重震提醒（只在状态变过来时震一次）。
+    LaunchedEffect(detection.verdict) {
+        if (detection.verdict == Verdict.SUSPICIOUS || detection.verdict == Verdict.WARNING) {
+            haptics(HapticKind.Error)
+        }
     }
     val statusSub = when {
         detection.mode == UsbMode.DISCONNECTED -> Strings.statusNotConnectedBody
@@ -680,7 +688,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.WarningAmber,
+                            imageVector = Icons.Outlined.WarningAmber,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(24.dp),
@@ -723,15 +731,35 @@ fun HomeScreen(
                             )
                         },
                     )
-                    .padding(20.dp),
+                    .padding(20.dp)
+                    .animateItem(),
             ) {
                 Column {
+                    // 状态一切换就淡入＋缩放过渡，不许瞬间换；标题在过渡里
+                    // 按新状态算，旧内容出去、新内容进来各用各的字。
+                    val motionScheme = MaterialTheme.motionScheme
+                    AnimatedContent(
+                        targetState = detection.verdict,
+                        transitionSpec = {
+                            (fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) +
+                                scaleIn(
+                                    animationSpec = motionScheme.defaultSpatialSpec(),
+                                    initialScale = 0.9f,
+                                )) togetherWith
+                                (fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
+                                    scaleOut(
+                                        animationSpec = motionScheme.fastSpatialSpec(),
+                                        targetScale = 0.9f,
+                                    ))
+                        },
+                        label = "statusChange",
+                    ) { verdict ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = when (detection.verdict) {
-                                Verdict.SAFE -> if (detection.mode == UsbMode.DISCONNECTED) Icons.Filled.Usb else Icons.Filled.CheckCircle
-                                Verdict.SUSPICIOUS, Verdict.WARNING -> Icons.Filled.WarningAmber
-                                Verdict.NEEDS_CONFIRM -> Icons.Filled.Security
+                            imageVector = when (verdict) {
+                                Verdict.SAFE -> if (detection.mode == UsbMode.DISCONNECTED) Icons.Outlined.Usb else Icons.Outlined.CheckCircle
+                                Verdict.SUSPICIOUS, Verdict.WARNING -> Icons.Outlined.WarningAmber
+                                Verdict.NEEDS_CONFIRM -> Icons.Outlined.Security
                             },
                             contentDescription = null,
                             tint = statusOnColor,
@@ -740,7 +768,13 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.size(16.dp))
                         Column {
                             Text(
-                                text = statusText,
+                                text = when {
+                                    detection.mode == UsbMode.DISCONNECTED -> Strings.statusNotConnected
+                                    verdict == Verdict.SUSPICIOUS -> Strings.statusSuspicious
+                                    verdict == Verdict.WARNING -> Strings.statusWarning
+                                    detection.mode.isDataMode -> Strings.statusData
+                                    else -> Strings.statusCharging
+                                },
                                 style = MaterialTheme.typography.titleLargeEmphasized,
                                 color = statusOnColor,
                             )
@@ -750,6 +784,7 @@ fun HomeScreen(
                                 color = statusOnColor,
                             )
                         }
+                    }
                     }
                     if (detection.mode != UsbMode.DISCONNECTED) {
                         Spacer(modifier = Modifier.height(12.dp))
@@ -919,7 +954,7 @@ fun StorageCard(scan: SentryState.StorageScanState) {
                 is SentryState.StorageScanState.Unavailable -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Filled.WarningAmber,
+                            imageVector = Icons.Outlined.WarningAmber,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(24.dp),
@@ -955,7 +990,7 @@ fun StorageCard(scan: SentryState.StorageScanState) {
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    imageVector = if (entry.isDir) Icons.Filled.Folder else Icons.Filled.Description,
+                                    imageVector = if (entry.isDir) Icons.Outlined.Folder else Icons.Outlined.Description,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1016,7 +1051,7 @@ fun RecordsScreen(
                 shapes = ButtonDefaults.shapes(),
                 enabled = records.isNotEmpty(),
             ) {
-                Icon(imageVector = Icons.Filled.Delete, contentDescription = null)
+                Icon(imageVector = Icons.Outlined.Delete, contentDescription = null)
                 Spacer(modifier = Modifier.size(4.dp))
                 Text(Strings.clearLog)
             }
@@ -1028,7 +1063,7 @@ fun RecordsScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
-                    imageVector = Icons.Filled.History,
+                    imageVector = Icons.Outlined.History,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1064,7 +1099,8 @@ fun RecordsScreen(
                                     haptics(HapticKind.LongPress)
                                     selected = record
                                 },
-                            ),
+                            )
+                            .animateItem(),
                         colors = CardDefaults.cardColors(
                             containerColor = if (suspicious) {
                                 MaterialTheme.colorScheme.errorContainer
@@ -1074,7 +1110,30 @@ fun RecordsScreen(
                         ),
                         shape = groupShape(positionFor(index, records.size)),
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        // 前置状态图标：拒绝是方块禁行、可疑是警告三角、允许是勾、
+                        // 插拔是 USB，颜色跟右边结果字走同一档。
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = when (record.result) {
+                                    RecordResult.DENIED -> Icons.Outlined.Block
+                                    RecordResult.SUSPICIOUS -> Icons.Outlined.WarningAmber
+                                    RecordResult.ALLOWED -> Icons.Outlined.CheckCircle
+                                    else -> Icons.Outlined.Usb
+                                },
+                                contentDescription = null,
+                                tint = when (record.result) {
+                                    RecordResult.DENIED, RecordResult.SUSPICIOUS ->
+                                        MaterialTheme.colorScheme.error
+                                    RecordResult.ALLOWED -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.size(24.dp),
+                            )
+                            Spacer(modifier = Modifier.size(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1099,6 +1158,7 @@ fun RecordsScreen(
                                 text = "${record.modeLabel} · ${formatTime(record.timeMillis)}",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
+                            }
                         }
                     }
                 }
@@ -1226,7 +1286,7 @@ fun SettingsScreen(
         item { SectionLabel(Strings.personalSection) }
         item {
             NavRowCard(
-                icon = Icons.Filled.Palette,
+                icon = Icons.Outlined.Palette,
                 title = Strings.themeGoTo,
                 subtitle = Strings.themeGoToDesc,
                 onClick = onGoTheme,
@@ -1236,7 +1296,7 @@ fun SettingsScreen(
         item { SectionLabel(Strings.detectSection) }
         item {
             SwitchRowCard(
-                icon = Icons.Filled.Security,
+                icon = Icons.Outlined.Security,
                 title = Strings.setAutoAllowCharging,
                 subtitle = Strings.setAutoAllowChargingDesc,
                 checked = settings.autoAllowCharging,
@@ -1246,7 +1306,7 @@ fun SettingsScreen(
         }
         item {
             SwitchRowCard(
-                icon = Icons.Filled.CheckCircle,
+                icon = Icons.Outlined.CheckCircle,
                 title = Strings.setRememberAllowed,
                 subtitle = Strings.setRememberAllowedDesc,
                 checked = settings.rememberAllowedDevices,
@@ -1256,7 +1316,7 @@ fun SettingsScreen(
         }
         item {
             SwitchRowCard(
-                icon = Icons.Filled.WarningAmber,
+                icon = Icons.Outlined.WarningAmber,
                 title = Strings.setPublicReminder,
                 subtitle = Strings.setPublicReminderDesc,
                 checked = settings.publicChargingReminder,
@@ -1266,7 +1326,7 @@ fun SettingsScreen(
         }
         item {
             SwitchRowCard(
-                icon = Icons.Filled.NightsStay,
+                icon = Icons.Outlined.NightsStay,
                 title = Strings.setAutoSwitchLock,
                 subtitle = Strings.setAutoSwitchLockDesc,
                 checked = settings.autoSwitchOnLock,
@@ -1277,7 +1337,7 @@ fun SettingsScreen(
         item { SectionLabel(Strings.permissionSection) }
         item {
             RowCard(
-                icon = Icons.Filled.Security,
+                icon = Icons.Outlined.Security,
                 title = Strings.permOverlay,
                 subtitle = Strings.permOverlayDesc,
                 onClick = onOpenOverlaySettings,
@@ -1297,7 +1357,7 @@ fun SettingsScreen(
         }
         item {
             RowCard(
-                icon = Icons.Filled.Security,
+                icon = Icons.Outlined.Security,
                 title = Strings.permA11y,
                 subtitle = Strings.permA11yDesc,
                 onClick = onOpenA11ySettings,
@@ -1317,7 +1377,7 @@ fun SettingsScreen(
         }
         item {
             RowCard(
-                icon = Icons.Filled.Info,
+                icon = Icons.Outlined.Info,
                 title = Strings.permNotify,
                 subtitle = Strings.permNotifyDesc,
                 onClick = onOpenNotifySettings,
@@ -1337,7 +1397,7 @@ fun SettingsScreen(
         }
         item {
             RowCard(
-                icon = Icons.Filled.Usb,
+                icon = Icons.Outlined.Usb,
                 title = Strings.permUsb,
                 subtitle = Strings.permUsbDesc,
                 onClick = onOpenUsbSettings,
@@ -1357,7 +1417,7 @@ fun SettingsScreen(
         }
         item {
             RowCard(
-                icon = Icons.Filled.Folder,
+                icon = Icons.Outlined.Folder,
                 title = Strings.permStorage,
                 subtitle = Strings.permStorageDesc,
                 onClick = onOpenStorageSettings,
@@ -1377,7 +1437,7 @@ fun SettingsScreen(
         }
         item {
             RowCard(
-                icon = Icons.Filled.Info,
+                icon = Icons.Outlined.Info,
                 title = Strings.permBattery,
                 subtitle = Strings.permBatteryDesc,
                 onClick = onOpenBatterySettings,
@@ -1397,7 +1457,7 @@ fun SettingsScreen(
         }
         item {
             RowCard(
-                icon = Icons.Filled.Security,
+                icon = Icons.Outlined.Security,
                 title = Strings.shizukuTitle,
                 subtitle = Strings.shizukuDesc,
                 onClick = if (shizukuActionEnabled) onShizukuAction else null,
@@ -1419,7 +1479,7 @@ fun SettingsScreen(
         item { SectionLabel(Strings.aboutSection) }
         item {
             NavRowCard(
-                icon = Icons.Filled.Info,
+                icon = Icons.Outlined.Info,
                 title = Strings.aboutGoTo,
                 subtitle = Strings.aboutGoToDesc,
                 onClick = onGoAbout,
@@ -1436,7 +1496,12 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Filled.Info, contentDescription = null)
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp),
+                        )
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
                             text = "${Strings.versionLabel} ${BuildConfig.VERSION_NAME}",
@@ -1558,7 +1623,7 @@ fun ThemeSettingsScreen(
                         ),
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = null,
                     )
                 }
@@ -1635,7 +1700,7 @@ fun ThemeSettingsScreen(
         item { SectionLabel(Strings.themeM3Section) }
         item {
             SwitchRowCard(
-                icon = Icons.Filled.BlurOn,
+                icon = Icons.Outlined.BlurOn,
                 title = Strings.themeBlur,
                 subtitle = Strings.themeBlurDesc,
                 checked = settings.blur,
@@ -1686,7 +1751,7 @@ fun ThemeSettingsScreen(
         }
         item {
             SwitchRowCard(
-                icon = Icons.Filled.Contrast,
+                icon = Icons.Outlined.Contrast,
                 title = Strings.themeAmoled,
                 subtitle = Strings.themeAmoledDesc,
                 checked = settings.amoled,
@@ -1737,7 +1802,7 @@ fun ThemeSettingsScreen(
         }
         item {
             RowCard(
-                icon = Icons.Filled.WaterDrop,
+                icon = Icons.Outlined.WaterDrop,
                 title = Strings.themeSpec,
                 subtitle = Strings.themeSpecValue,
                 shape = groupShape(GroupPosition.First),
@@ -1745,7 +1810,7 @@ fun ThemeSettingsScreen(
         }
         item {
             SwitchRowCard(
-                icon = Icons.Filled.Palette,
+                icon = Icons.Outlined.Palette,
                 title = Strings.themeDynamic,
                 subtitle = Strings.themeDynamicDesc,
                 checked = settings.dynamicColor,
@@ -1795,7 +1860,7 @@ fun AboutScreen(
                             ),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = null,
                         )
                     }
@@ -1848,7 +1913,7 @@ fun AboutScreen(
         item { SectionLabel(Strings.aboutSection) }
         item {
             NavRowCard(
-                icon = Icons.Filled.Code,
+                icon = Icons.Outlined.Code,
                 title = Strings.aboutSourceTitle,
                 subtitle = Strings.aboutSourceDesc,
                 onClick = onOpenSource,
@@ -1857,7 +1922,7 @@ fun AboutScreen(
         }
         item {
             NavRowCard(
-                icon = Icons.Filled.Description,
+                icon = Icons.Outlined.Description,
                 title = Strings.aboutLicenseTitle,
                 subtitle = Strings.aboutLicenseDesc,
                 onClick = { showLicense = true },
@@ -1866,7 +1931,7 @@ fun AboutScreen(
         }
         item {
             NavRowCard(
-                icon = Icons.Filled.Update,
+                icon = Icons.Outlined.Update,
                 title = Strings.aboutUpdatesTitle,
                 subtitle = Strings.aboutUpdatesDesc,
                 onClick = onOpenUpdates,
@@ -1876,7 +1941,7 @@ fun AboutScreen(
         item { SectionLabel(Strings.debugSection) }
         item {
             SwitchRowCard(
-                icon = Icons.Filled.Info,
+                icon = Icons.Outlined.Info,
                 title = Strings.storeLogsTitle,
                 subtitle = Strings.storeLogsDesc,
                 checked = storeLogs,
@@ -1886,7 +1951,7 @@ fun AboutScreen(
         }
         item {
             NavRowCard(
-                icon = Icons.Filled.Description,
+                icon = Icons.Outlined.Description,
                 title = Strings.exportLogsTitle,
                 subtitle = Strings.exportLogsDesc,
                 onClick = onExportLogs,

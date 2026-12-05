@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Box
@@ -106,12 +107,15 @@ object OverlayManager {
                                     initialOffsetY = { it / 2 },
                                 ) + scaleIn(
                                     animationSpec = motionScheme.defaultSpatialSpec(),
-                                    initialScale = 0.92f,
+                                    initialScale = 0.88f,
                                 ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec()),
                                 exit = fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
                                     scaleOut(
                                         animationSpec = motionScheme.fastSpatialSpec(),
                                         targetScale = 0.94f,
+                                    ) + slideOutVertically(
+                                        animationSpec = motionScheme.fastSpatialSpec(),
+                                        targetOffsetY = { it / 4 },
                                     ),
                             ) {
                                 val det = current

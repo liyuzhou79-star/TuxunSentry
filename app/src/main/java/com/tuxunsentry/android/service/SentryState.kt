@@ -67,6 +67,10 @@ object SentryState {
     private val _switchingBack = MutableStateFlow(false)
     val switchingBack: StateFlow<Boolean> = _switchingBack.asStateFlow()
 
+    /** 最近一次切回仅充电的结果：null = 还没切过（App 内 Toast 只看它）。 */
+    private val _switchBackResult = MutableStateFlow<Boolean?>(null)
+    val switchBackResult: StateFlow<Boolean?> = _switchBackResult.asStateFlow()
+
     lateinit var recordStore: RecordStore
     lateinit var settingsStore: SettingsStore
     lateinit var appContext: Context
@@ -262,6 +266,7 @@ object SentryState {
 
     fun switchBackFinished(success: Boolean) {
         _switchingBack.value = false
+        _switchBackResult.value = success
         if (success) {
             // 切回成功：轻＋重双跳，告诉用户已经切回仅充电。
             VibrationHelper.success(appContext)

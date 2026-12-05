@@ -96,6 +96,7 @@ object Strings {
     val switchingBack get() = tr("正在切回仅充电…", "Switching back to charging only…")
     val switchFailed get() = tr("自动切换失败，已打开系统 USB 设置，请手动点「仅充电」", "Auto-switch failed. System USB settings opened — please tap \"Charging only\" yourself")
     val switchFailedShort get() = tr("自动切换失败", "Auto-switch failed")
+    val switchBackDone get() = tr("已切回仅充电", "Switched back to charging only")
     val publicReminder get() = tr("公共充电口：先确认是仅充电再离开", "Public charging port: make sure it is charging-only before you walk away")
 
     // 记录页
