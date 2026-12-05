@@ -137,11 +137,12 @@ private fun darkScheme(p: Palette): ColorScheme = darkColorScheme(
     outline = Color(0xFF938F99),
 )
 
-/** AMOLED：深色下底、面、容器全部纯黑，卡片只剩 #0D0D0D 一档灰。 */
+/** AMOLED：深色下底、面全部纯黑；分组卡留 #0D0D0D 一档灰，
+ * 卡与底之间看得出边界（surfaceContainerLow 纯黑会融进底里）。 */
 private fun amoledScheme(base: ColorScheme): ColorScheme = base.copy(
     background = Color(0xFF000000),
     surface = Color(0xFF000000),
-    surfaceContainerLow = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF0D0D0D),
     surfaceContainer = Color(0xFF0D0D0D),
     surfaceContainerHigh = Color(0xFF141414),
 )
@@ -157,6 +158,26 @@ private val AppShapes = Shapes(
     extraLargeIncreased = RoundedCornerShape(36.dp),
     extraExtraLarge = RoundedCornerShape(44.dp),
 )
+
+// 分组卡形状（照 InstallerX 主题设定页的构造）：组内卡 4dp 小缝连成
+// 一组，外角 24dp 大圆角、组内相接的角 8dp 小而平。首卡上大下小，
+// 中卡四角都小，末卡上小下大，单卡成组四角全大。
+object GroupCardShapes {
+    val single: RoundedCornerShape = RoundedCornerShape(24.dp)
+    val first: RoundedCornerShape = RoundedCornerShape(
+        topStart = 24.dp,
+        topEnd = 24.dp,
+        bottomStart = 8.dp,
+        bottomEnd = 8.dp,
+    )
+    val middle: RoundedCornerShape = RoundedCornerShape(8.dp)
+    val last: RoundedCornerShape = RoundedCornerShape(
+        topStart = 8.dp,
+        topEnd = 8.dp,
+        bottomStart = 24.dp,
+        bottomEnd = 24.dp,
+    )
+}
 
 /** 主题模式（存的值）→ 是否深色；"system" 跟系统。 */
 fun resolveDark(settings: SentrySettings, systemDark: Boolean): Boolean =

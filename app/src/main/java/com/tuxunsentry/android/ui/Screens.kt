@@ -5,8 +5,10 @@ package com.tuxunsentry.android.ui
 // 排版照 InstallerX Revived 三张截图：淡紫底、大标题、分组分组卡、
 // 悬浮胶囊导航栏。只学排版和风格，文案和内容全是 USB哨兵自己的。
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,15 +22,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BlurOn
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Delete
@@ -66,11 +70,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tuxunsentry.android.BuildConfig
+import com.tuxunsentry.android.R
 import com.tuxunsentry.android.logic.SentrySettings
 import com.tuxunsentry.android.logic.Strings
 import com.tuxunsentry.android.model.Detection
@@ -90,8 +101,32 @@ private fun formatFullTime(millis: Long): String =
     SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(millis))
 
 // ---------------------------------------------------------------- 共用件
-// 全页统一：页边距 24dp；大标题 headlineLargeEmphasized 左对齐；
-// 分组小标题 titleSmall 紫灰色；每行一块独立分组卡 20dp 圆角、8dp 间距。
+// 全页统一：页边距 20dp；大标题 headlineLargeEmphasized 左对齐；
+// 分组小标题 titleSmall 紫灰色；分组卡按组内位置给圆角（首／中／末／单），
+// 组内卡与卡之间 4dp 小缝，组间靠分组小标题隔开。
+
+/** 分组卡在组里的位置：单卡成组／首卡／中卡／末卡。 */
+enum class GroupPosition {
+    Single,
+    First,
+    Middle,
+    Last,
+}
+
+/** 组内第 index 张（共 size 张）的圆角形状。 */
+fun groupShape(position: GroupPosition): Shape = when (position) {
+    GroupPosition.Single -> GroupCardShapes.single
+    GroupPosition.First -> GroupCardShapes.first
+    GroupPosition.Middle -> GroupCardShapes.middle
+    GroupPosition.Last -> GroupCardShapes.last
+}
+
+fun positionFor(index: Int, size: Int): GroupPosition = when {
+    size <= 1 -> GroupPosition.Single
+    index == 0 -> GroupPosition.First
+    index == size - 1 -> GroupPosition.Last
+    else -> GroupPosition.Middle
+}
 
 @Composable
 fun PageTitle(text: String) {
@@ -113,7 +148,8 @@ fun SectionLabel(text: String) {
     )
 }
 
-/** 一行分组卡：左图标＋标题＋副标题，右边是开关或右箭头或自定义尾部。 */
+/** 一行分组卡：左图标＋标题＋副标题，右边是开关或右箭头或自定义尾部。
+ * 点按走震动表（默认轻点，开关行传 Toggle）。 */
 @Composable
 fun RowCard(
     icon: ImageVector,
@@ -121,15 +157,29 @@ fun RowCard(
     subtitle: String,
     onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
+    shape: Shape = MaterialTheme.shapes.large,
+    hapticKind: HapticKind = HapticKind.Tap,
 ) {
+    val haptics = rememberHaptics()
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        onClick = {
+                            haptics(hapticKind)
+                            onClick()
+                        },
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        shape = MaterialTheme.shapes.large,
+        shape = shape,
     ) {
         Row(
             modifier = Modifier
@@ -171,13 +221,33 @@ fun SwitchRowCard(
     subtitle: String,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
+    shape: Shape = MaterialTheme.shapes.large,
 ) {
+    val haptics = rememberHaptics()
     RowCard(
         icon = icon,
         title = title,
         subtitle = subtitle,
         onClick = { onChange(!checked) },
-        trailing = { Switch(checked = checked, onCheckedChange = onChange) },
+        trailing = {
+            Switch(
+                checked = checked,
+                onCheckedChange = {
+                    haptics(HapticKind.Toggle)
+                    onChange(it)
+                },
+                // 开关拇指带图标：开是白勾、关是深叉（照截图的样子）。
+                thumbContent = {
+                    Icon(
+                        imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+            )
+        },
+        shape = shape,
+        hapticKind = HapticKind.Toggle,
     )
 }
 
@@ -187,6 +257,7 @@ fun NavRowCard(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    shape: Shape = MaterialTheme.shapes.large,
 ) {
     RowCard(
         icon = icon,
@@ -200,18 +271,19 @@ fun NavRowCard(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
+        shape = shape,
     )
 }
 
 /** 装置资讯里的一行分组卡：标题＋值（值可换两行）。 */
 @Composable
-fun InfoRowCard(title: String, value: String) {
+fun InfoRowCard(title: String, value: String, shape: Shape = MaterialTheme.shapes.large) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        shape = MaterialTheme.shapes.large,
+        shape = shape,
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             Text(
@@ -236,10 +308,14 @@ private fun DetailRow(label: String, value: String, color: Color) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium, color = color)
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMediumEmphasized,
             color = color,
+            // 超长值（外置存储根路径）靠右换行，不挤压左侧标签。
+            modifier = Modifier.weight(1f, fill = false),
+            textAlign = TextAlign.End,
         )
     }
 }
@@ -259,6 +335,7 @@ fun ConfirmCard(
 ) {
     val suspicious = detection.verdict == Verdict.SUSPICIOUS
     val warning = detection.verdict == Verdict.WARNING
+    val haptics = rememberHaptics()
     val containerColor = when {
         suspicious -> MaterialTheme.colorScheme.errorContainer
         warning -> MaterialTheme.colorScheme.tertiaryContainer
@@ -356,7 +433,10 @@ fun ConfirmCard(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     OutlinedButton(
-                        onClick = onDeny,
+                        onClick = {
+                            haptics(HapticKind.Reject)
+                            onDeny()
+                        },
                         modifier = Modifier.weight(1f),
                         shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -366,7 +446,10 @@ fun ConfirmCard(
                         Text(Strings.denyButton)
                     }
                     Button(
-                        onClick = onAllow,
+                        onClick = {
+                            haptics(HapticKind.Confirm)
+                            onAllow()
+                        },
                         modifier = Modifier.weight(1f),
                         shapes = ButtonDefaults.shapes(),
                     ) {
@@ -396,8 +479,9 @@ fun OnboardingScreen(
     onOpenAll: (() -> Unit)? = null,
 ) {
     val remaining = items.count { !it.isOn }
+    val haptics = rememberHaptics()
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -408,7 +492,7 @@ fun OnboardingScreen(
                 modifier = Modifier.size(48.dp).padding(top = 24.dp),
             )
         }
-        item { Spacer(modifier = Modifier.height(4.dp)) }
+        item { Spacer(modifier = Modifier.height(12.dp)) }
         item {
             Text(
                 text = Strings.onboardingTitle,
@@ -424,13 +508,16 @@ fun OnboardingScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
-        items(items) { item ->
+        // 权限项连成一组：组内 4dp 小缝，按组内位置给圆角。
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((index, item) in items.withIndex()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ),
-                shape = MaterialTheme.shapes.large,
+                shape = groupShape(positionFor(index, items.size)),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -458,13 +545,18 @@ fun OnboardingScreen(
                     if (!item.isOn) {
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedButton(
-                            onClick = item.onOpen,
+                            onClick = {
+                                haptics(HapticKind.Tap)
+                                item.onOpen()
+                            },
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(Strings.tapToOpenSettings)
                         }
                     }
                 }
+            }
+            }
             }
         }
         item {
@@ -483,12 +575,18 @@ fun OnboardingScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     clickableItem(
-                        onClick = onOpenAll,
+                        onClick = {
+                            haptics(HapticKind.Tap)
+                            onOpenAll()
+                        },
                         label = Strings.onboardingOpenAll,
                         weight = 1f,
                     )
                     clickableItem(
-                        onClick = onEnter,
+                        onClick = {
+                            haptics(HapticKind.Tap)
+                            onEnter()
+                        },
                         label = Strings.onboardingEnter,
                         weight = 1f,
                     )
@@ -497,7 +595,10 @@ fun OnboardingScreen(
         } else {
             item {
                 Button(
-                    onClick = onEnter,
+                    onClick = {
+                        haptics(HapticKind.Tap)
+                        onEnter()
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     shapes = ButtonDefaults.shapes(),
                 ) {
@@ -532,6 +633,7 @@ fun HomeScreen(
     onGoConfirm: () -> Unit,
 ) {
     val dark = resolveDark(settings, androidx.compose.foundation.isSystemInDarkTheme())
+    val haptics = rememberHaptics()
     val statusText = when {
         detection.mode == UsbMode.DISCONNECTED -> Strings.statusNotConnected
         detection.verdict == Verdict.SUSPICIOUS -> Strings.statusSuspicious
@@ -560,7 +662,7 @@ fun HomeScreen(
         else -> MaterialTheme.colorScheme.onPrimaryContainer
     }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { PageTitle(Strings.homeTitle) }
@@ -591,7 +693,10 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(
-                            onClick = onCrashNoticeDismiss,
+                            onClick = {
+                                haptics(HapticKind.Tap)
+                                onCrashNoticeDismiss()
+                            },
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(Strings.crashNoticeDismiss)
@@ -664,7 +769,10 @@ fun HomeScreen(
                     if (pending != null) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
-                            onClick = onGoConfirm,
+                            onClick = {
+                                haptics(HapticKind.Tap)
+                                onGoConfirm()
+                            },
                             shapes = ButtonDefaults.shapes(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -698,24 +806,30 @@ fun HomeScreen(
                 )
             }
         }
-        // 装置资讯
+        // 装置资讯：一组连起来的分组卡，组内 4dp 小缝。
         item { SectionLabel(Strings.deviceInfoSection) }
-        item { InfoRowCard(Strings.deviceLabel, deviceModel) }
-        item { InfoRowCard(Strings.systemLabel, systemText) }
-        item { InfoRowCard(Strings.authorizerLabel, authorizerText) }
-        item { InfoRowCard(Strings.currentModeLabel, Strings.modeName(detection.mode)) }
-        if (detection.mode != UsbMode.DISCONNECTED) {
-            item {
-                InfoRowCard(
-                    Strings.peerDeviceLabel,
-                    detection.deviceName.ifBlank { Strings.unknown },
-                )
+        item {
+            val infoRows = buildList {
+                add(Strings.deviceLabel to deviceModel)
+                add(Strings.systemLabel to systemText)
+                add(Strings.authorizerLabel to authorizerText)
+                add(Strings.currentModeLabel to Strings.modeName(detection.mode))
+                if (detection.mode != UsbMode.DISCONNECTED) {
+                    add(Strings.peerDeviceLabel to detection.deviceName.ifBlank { Strings.unknown })
+                    if (detection.vendorName.isNotBlank()) {
+                        add(Strings.vendorLabel to detection.vendorName)
+                    }
+                    addAll(detection.detailLines)
+                }
             }
-            if (detection.vendorName.isNotBlank()) {
-                item { InfoRowCard(Strings.vendorLabel, detection.vendorName) }
-            }
-            for ((k, v) in detection.detailLines) {
-                item { InfoRowCard(k, v) }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for ((index, row) in infoRows.withIndex()) {
+                    InfoRowCard(
+                        row.first,
+                        row.second,
+                        shape = groupShape(positionFor(index, infoRows.size)),
+                    )
+                }
             }
         }
         val scan = storageScan
@@ -733,9 +847,19 @@ private fun StatCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
+    val haptics = rememberHaptics()
     Card(
         modifier = modifier.then(
-            if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+            if (onClick != null) {
+                Modifier.clickable(
+                    onClick = {
+                        haptics(HapticKind.Tap)
+                        onClick()
+                    },
+                )
+            } else {
+                Modifier
+            },
         ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -793,7 +917,20 @@ fun StorageCard(scan: SentryState.StorageScanState) {
                     }
                 }
                 is SentryState.StorageScanState.Unavailable -> {
-                    Text(text = scan.reason, style = MaterialTheme.typography.bodyMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.WarningAmber,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Spacer(modifier = Modifier.size(12.dp))
+                        Text(
+                            text = scan.reason,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
                 is SentryState.StorageScanState.Done -> {
                     val r = scan.result
@@ -828,6 +965,8 @@ fun StorageCard(scan: SentryState.StorageScanState) {
                                     text = entry.name,
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 if (!entry.isDir) {
                                     Text(
@@ -861,7 +1000,8 @@ fun RecordsScreen(
 ) {
     var showClear by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<UsbEventRecord?>(null) }
-    Column(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp)) {
+    val haptics = rememberHaptics()
+    Column(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -869,7 +1009,10 @@ fun RecordsScreen(
         ) {
             PageTitle(Strings.records)
             TextButton(
-                onClick = { showClear = true },
+                onClick = {
+                    haptics(HapticKind.Tap)
+                    showClear = true
+                },
                 shapes = ButtonDefaults.shapes(),
                 enabled = records.isNotEmpty(),
             ) {
@@ -904,12 +1047,24 @@ fun RecordsScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                items(records, key = { it.id }) { record ->
+                // 记录连成一组：组内 4dp 小缝，按组内位置给圆角。
+                // 点按开详情（轻震动），长按也开详情（重震动）。
+                itemsIndexed(records, key = { _, record -> record.id }) { index, record ->
                     val suspicious = record.suspicious
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
+                            .combinedClickable(
+                                onClick = {
+                                    haptics(HapticKind.Tap)
+                                    selected = record
+                                },
+                                onLongClick = {
+                                    haptics(HapticKind.LongPress)
+                                    selected = record
+                                },
+                            ),
                         colors = CardDefaults.cardColors(
                             containerColor = if (suspicious) {
                                 MaterialTheme.colorScheme.errorContainer
@@ -917,8 +1072,7 @@ fun RecordsScreen(
                                 MaterialTheme.colorScheme.surfaceContainerLow
                             },
                         ),
-                        shape = MaterialTheme.shapes.large,
-                        onClick = { selected = record },
+                        shape = groupShape(positionFor(index, records.size)),
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
@@ -959,10 +1113,23 @@ fun RecordsScreen(
             title = { Text(Strings.clearLogTitle, style = MaterialTheme.typography.titleLargeEmphasized) },
             text = { Text(Strings.clearLogText) },
             confirmButton = {
-                TextButton(onClick = { showClear = false; onClear() }, shapes = ButtonDefaults.shapes()) { Text(Strings.confirm) }
+                TextButton(
+                    onClick = {
+                        haptics(HapticKind.Confirm)
+                        showClear = false
+                        onClear()
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(Strings.confirm) }
             },
             dismissButton = {
-                TextButton(onClick = { showClear = false }, shapes = ButtonDefaults.shapes()) { Text(Strings.cancel) }
+                TextButton(
+                    onClick = {
+                        haptics(HapticKind.Tap)
+                        showClear = false
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(Strings.cancel) }
             },
         )
     }
@@ -999,7 +1166,13 @@ fun RecordsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { selected = null }, shapes = ButtonDefaults.shapes()) { Text(Strings.close) }
+                TextButton(
+                    onClick = {
+                        haptics(HapticKind.Tap)
+                        selected = null
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(Strings.close) }
             },
         )
     }
@@ -1044,9 +1217,10 @@ fun SettingsScreen(
 ) {
     var showCrash by remember { mutableStateOf(false) }
     var crashCopied by remember { mutableStateOf(false) }
+    val haptics = rememberHaptics()
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item { PageTitle(Strings.settingsTitle) }
         item { SectionLabel(Strings.personalSection) }
@@ -1056,6 +1230,7 @@ fun SettingsScreen(
                 title = Strings.themeGoTo,
                 subtitle = Strings.themeGoToDesc,
                 onClick = onGoTheme,
+                shape = groupShape(GroupPosition.Single),
             )
         }
         item { SectionLabel(Strings.detectSection) }
@@ -1066,6 +1241,7 @@ fun SettingsScreen(
                 subtitle = Strings.setAutoAllowChargingDesc,
                 checked = settings.autoAllowCharging,
                 onChange = { onSettingsChange(settings.copy(autoAllowCharging = it)) },
+                shape = groupShape(GroupPosition.First),
             )
         }
         item {
@@ -1075,6 +1251,7 @@ fun SettingsScreen(
                 subtitle = Strings.setRememberAllowedDesc,
                 checked = settings.rememberAllowedDevices,
                 onChange = { onSettingsChange(settings.copy(rememberAllowedDevices = it)) },
+                shape = groupShape(GroupPosition.Middle),
             )
         }
         item {
@@ -1084,6 +1261,7 @@ fun SettingsScreen(
                 subtitle = Strings.setPublicReminderDesc,
                 checked = settings.publicChargingReminder,
                 onChange = { onSettingsChange(settings.copy(publicChargingReminder = it)) },
+                shape = groupShape(GroupPosition.Middle),
             )
         }
         item {
@@ -1093,6 +1271,7 @@ fun SettingsScreen(
                 subtitle = Strings.setAutoSwitchLockDesc,
                 checked = settings.autoSwitchOnLock,
                 onChange = { onSettingsChange(settings.copy(autoSwitchOnLock = it)) },
+                shape = groupShape(GroupPosition.Last),
             )
         }
         item { SectionLabel(Strings.permissionSection) }
@@ -1103,10 +1282,17 @@ fun SettingsScreen(
                 subtitle = Strings.permOverlayDesc,
                 onClick = onOpenOverlaySettings,
                 trailing = {
-                    TextButton(onClick = onOpenOverlaySettings, shapes = ButtonDefaults.shapes()) {
+                    TextButton(
+                        onClick = {
+                            haptics(HapticKind.Tap)
+                            onOpenOverlaySettings()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(if (overlayOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
+                shape = groupShape(GroupPosition.First),
             )
         }
         item {
@@ -1116,10 +1302,17 @@ fun SettingsScreen(
                 subtitle = Strings.permA11yDesc,
                 onClick = onOpenA11ySettings,
                 trailing = {
-                    TextButton(onClick = onOpenA11ySettings, shapes = ButtonDefaults.shapes()) {
+                    TextButton(
+                        onClick = {
+                            haptics(HapticKind.Tap)
+                            onOpenA11ySettings()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(if (a11yOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
+                shape = groupShape(GroupPosition.Middle),
             )
         }
         item {
@@ -1129,10 +1322,17 @@ fun SettingsScreen(
                 subtitle = Strings.permNotifyDesc,
                 onClick = onOpenNotifySettings,
                 trailing = {
-                    TextButton(onClick = onOpenNotifySettings, shapes = ButtonDefaults.shapes()) {
+                    TextButton(
+                        onClick = {
+                            haptics(HapticKind.Tap)
+                            onOpenNotifySettings()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(if (notifyOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
+                shape = groupShape(GroupPosition.Middle),
             )
         }
         item {
@@ -1142,10 +1342,17 @@ fun SettingsScreen(
                 subtitle = Strings.permUsbDesc,
                 onClick = onOpenUsbSettings,
                 trailing = {
-                    TextButton(onClick = onOpenUsbSettings, shapes = ButtonDefaults.shapes()) {
+                    TextButton(
+                        onClick = {
+                            haptics(HapticKind.Tap)
+                            onOpenUsbSettings()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(if (usbOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
+                shape = groupShape(GroupPosition.Middle),
             )
         }
         item {
@@ -1155,10 +1362,17 @@ fun SettingsScreen(
                 subtitle = Strings.permStorageDesc,
                 onClick = onOpenStorageSettings,
                 trailing = {
-                    TextButton(onClick = onOpenStorageSettings, shapes = ButtonDefaults.shapes()) {
+                    TextButton(
+                        onClick = {
+                            haptics(HapticKind.Tap)
+                            onOpenStorageSettings()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(if (storageOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
+                shape = groupShape(GroupPosition.Middle),
             )
         }
         item {
@@ -1168,10 +1382,17 @@ fun SettingsScreen(
                 subtitle = Strings.permBatteryDesc,
                 onClick = onOpenBatterySettings,
                 trailing = {
-                    TextButton(onClick = onOpenBatterySettings, shapes = ButtonDefaults.shapes()) {
+                    TextButton(
+                        onClick = {
+                            haptics(HapticKind.Tap)
+                            onOpenBatterySettings()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(if (batteryOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
+                shape = groupShape(GroupPosition.Middle),
             )
         }
         item {
@@ -1181,10 +1402,18 @@ fun SettingsScreen(
                 subtitle = Strings.shizukuDesc,
                 onClick = if (shizukuActionEnabled) onShizukuAction else null,
                 trailing = {
-                    TextButton(onClick = onShizukuAction, enabled = shizukuActionEnabled, shapes = ButtonDefaults.shapes()) {
+                    TextButton(
+                        onClick = {
+                            haptics(HapticKind.Tap)
+                            onShizukuAction()
+                        },
+                        enabled = shizukuActionEnabled,
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(shizukuLabel)
                     }
                 },
+                shape = groupShape(GroupPosition.Last),
             )
         }
         item { SectionLabel(Strings.aboutSection) }
@@ -1194,6 +1423,7 @@ fun SettingsScreen(
                 title = Strings.aboutGoTo,
                 subtitle = Strings.aboutGoToDesc,
                 onClick = onGoAbout,
+                shape = groupShape(GroupPosition.First),
             )
         }
         item {
@@ -1202,7 +1432,7 @@ fun SettingsScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ),
-                shape = MaterialTheme.shapes.large,
+                shape = groupShape(GroupPosition.Last),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1229,7 +1459,11 @@ fun SettingsScreen(
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(
-                            onClick = { showCrash = true; crashCopied = false },
+                            onClick = {
+                                haptics(HapticKind.Tap)
+                                showCrash = true
+                                crashCopied = false
+                            },
                             shapes = ButtonDefaults.shapes(),
                             enabled = crashLog != null,
                         ) {
@@ -1264,12 +1498,25 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { onCopyCrashLog(); crashCopied = true }, shapes = ButtonDefaults.shapes()) {
+                TextButton(
+                    onClick = {
+                        haptics(HapticKind.Confirm)
+                        onCopyCrashLog()
+                        crashCopied = true
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
                     Text(if (crashCopied) Strings.crashCopied else Strings.crashCopy)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCrash = false }, shapes = ButtonDefaults.shapes()) { Text(Strings.close) }
+                TextButton(
+                    onClick = {
+                        haptics(HapticKind.Tap)
+                        showCrash = false
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(Strings.close) }
             },
         )
     }
@@ -1287,9 +1534,11 @@ fun ThemeSettingsScreen(
     onSettingsChange: (SentrySettings) -> Unit,
     onBack: () -> Unit,
 ) {
+    val haptics = rememberHaptics()
+    val dark = resolveDark(settings, androidx.compose.foundation.isSystemInDarkTheme())
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item {
             Row(
@@ -1297,7 +1546,10 @@ fun ThemeSettingsScreen(
                 modifier = Modifier.padding(top = 24.dp),
             ) {
                 IconButton(
-                    onClick = onBack,
+                    onClick = {
+                        haptics(HapticKind.Tap)
+                        onBack()
+                    },
                     modifier = Modifier
                         .size(40.dp)
                         .background(
@@ -1314,7 +1566,37 @@ fun ThemeSettingsScreen(
                 Text(
                     text = Strings.themeTitle,
                     style = MaterialTheme.typography.headlineMediumEmphasized,
+                    modifier = Modifier.weight(1f),
                 )
+                // 小预览卡：当前调色盘渐变＋App 名＋调色盘名，纯展示主题效果。
+                Box(
+                    modifier = Modifier
+                        .size(width = 112.dp, height = 64.dp)
+                        .background(
+                            Brush.linearGradient(statusGradient(settings, dark)),
+                            MaterialTheme.shapes.large,
+                        )
+                        .padding(8.dp),
+                ) {
+                    Column {
+                        Text(
+                            text = Strings.aboutAppName,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = when (settings.palette) {
+                                "vibrant" -> Strings.themePaletteVibrant
+                                "expressive" -> Strings.themePaletteExpressive
+                                else -> Strings.themePaletteTonalSpot
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
         item { SectionLabel(Strings.themeStyleSection) }
@@ -1325,7 +1607,7 @@ fun ThemeSettingsScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                 ),
-                shape = MaterialTheme.shapes.large,
+                shape = groupShape(GroupPosition.Single),
             ) {
                 Row(
                     modifier = Modifier
@@ -1357,6 +1639,7 @@ fun ThemeSettingsScreen(
                 subtitle = Strings.themeBlurDesc,
                 checked = settings.blur,
                 onChange = { onSettingsChange(settings.copy(blur = it)) },
+                shape = groupShape(GroupPosition.Single),
             )
         }
         item { SectionLabel(Strings.themeModeTitle) }
@@ -1368,19 +1651,34 @@ fun ThemeSettingsScreen(
                 toggleableItem(
                     checked = settings.themeMode == "system",
                     label = Strings.themeModeSystem,
-                    onCheckedChange = { if (it) onSettingsChange(settings.copy(themeMode = "system")) },
+                    onCheckedChange = {
+                        if (it) {
+                            haptics(HapticKind.Toggle)
+                            onSettingsChange(settings.copy(themeMode = "system"))
+                        }
+                    },
                     weight = 1f,
                 )
                 toggleableItem(
                     checked = settings.themeMode == "light",
                     label = Strings.themeModeLight,
-                    onCheckedChange = { if (it) onSettingsChange(settings.copy(themeMode = "light")) },
+                    onCheckedChange = {
+                        if (it) {
+                            haptics(HapticKind.Toggle)
+                            onSettingsChange(settings.copy(themeMode = "light"))
+                        }
+                    },
                     weight = 1f,
                 )
                 toggleableItem(
                     checked = settings.themeMode == "dark",
                     label = Strings.themeModeDark,
-                    onCheckedChange = { if (it) onSettingsChange(settings.copy(themeMode = "dark")) },
+                    onCheckedChange = {
+                        if (it) {
+                            haptics(HapticKind.Toggle)
+                            onSettingsChange(settings.copy(themeMode = "dark"))
+                        }
+                    },
                     weight = 1f,
                 )
             }
@@ -1392,6 +1690,7 @@ fun ThemeSettingsScreen(
                 subtitle = Strings.themeAmoledDesc,
                 checked = settings.amoled,
                 onChange = { onSettingsChange(settings.copy(amoled = it)) },
+                shape = groupShape(GroupPosition.Single),
             )
         }
         item { SectionLabel(Strings.themePalette) }
@@ -1403,19 +1702,34 @@ fun ThemeSettingsScreen(
                 toggleableItem(
                     checked = settings.palette == "tonal_spot",
                     label = Strings.themePaletteTonalSpot,
-                    onCheckedChange = { if (it) onSettingsChange(settings.copy(palette = "tonal_spot")) },
+                    onCheckedChange = {
+                        if (it) {
+                            haptics(HapticKind.Toggle)
+                            onSettingsChange(settings.copy(palette = "tonal_spot"))
+                        }
+                    },
                     weight = 1f,
                 )
                 toggleableItem(
                     checked = settings.palette == "vibrant",
                     label = Strings.themePaletteVibrant,
-                    onCheckedChange = { if (it) onSettingsChange(settings.copy(palette = "vibrant")) },
+                    onCheckedChange = {
+                        if (it) {
+                            haptics(HapticKind.Toggle)
+                            onSettingsChange(settings.copy(palette = "vibrant"))
+                        }
+                    },
                     weight = 1f,
                 )
                 toggleableItem(
                     checked = settings.palette == "expressive",
                     label = Strings.themePaletteExpressive,
-                    onCheckedChange = { if (it) onSettingsChange(settings.copy(palette = "expressive")) },
+                    onCheckedChange = {
+                        if (it) {
+                            haptics(HapticKind.Toggle)
+                            onSettingsChange(settings.copy(palette = "expressive"))
+                        }
+                    },
                     weight = 1f,
                 )
             }
@@ -1425,6 +1739,7 @@ fun ThemeSettingsScreen(
                 icon = Icons.Filled.WaterDrop,
                 title = Strings.themeSpec,
                 subtitle = Strings.themeSpecValue,
+                shape = groupShape(GroupPosition.First),
             )
         }
         item {
@@ -1434,6 +1749,7 @@ fun ThemeSettingsScreen(
                 subtitle = Strings.themeDynamicDesc,
                 checked = settings.dynamicColor,
                 onChange = { onSettingsChange(settings.copy(dynamicColor = it)) },
+                shape = groupShape(GroupPosition.Last),
             )
         }
         item { Spacer(modifier = Modifier.height(104.dp)) }
@@ -1454,9 +1770,10 @@ fun AboutScreen(
     onBack: (() -> Unit)? = null,
 ) {
     var showLicense by remember { mutableStateOf(false) }
+    val haptics = rememberHaptics()
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item {
             if (onBack != null) {
@@ -1465,7 +1782,10 @@ fun AboutScreen(
                     modifier = Modifier.padding(top = 24.dp),
                 ) {
                     IconButton(
-                        onClick = onBack,
+                        onClick = {
+                            haptics(HapticKind.Tap)
+                            onBack()
+                        },
                         modifier = Modifier
                             .size(40.dp)
                             .background(
@@ -1500,22 +1820,15 @@ fun AboutScreen(
                     modifier = Modifier.fillMaxWidth().padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
+                    // 真 App 图标，不是通用盾牌。
+                    Image(
+                        painter = painterResource(R.drawable.ic_launcher_image),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(64.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primaryContainer,
-                                MaterialTheme.shapes.large,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Security,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(40.dp),
-                        )
-                    }
+                            .clip(MaterialTheme.shapes.large),
+                    )
                     Spacer(modifier = Modifier.size(16.dp))
                     Column {
                         Text(
@@ -1538,6 +1851,7 @@ fun AboutScreen(
                 title = Strings.aboutSourceTitle,
                 subtitle = Strings.aboutSourceDesc,
                 onClick = onOpenSource,
+                shape = groupShape(GroupPosition.First),
             )
         }
         item {
@@ -1546,6 +1860,7 @@ fun AboutScreen(
                 title = Strings.aboutLicenseTitle,
                 subtitle = Strings.aboutLicenseDesc,
                 onClick = { showLicense = true },
+                shape = groupShape(GroupPosition.Middle),
             )
         }
         item {
@@ -1554,6 +1869,7 @@ fun AboutScreen(
                 title = Strings.aboutUpdatesTitle,
                 subtitle = Strings.aboutUpdatesDesc,
                 onClick = onOpenUpdates,
+                shape = groupShape(GroupPosition.Last),
             )
         }
         item { SectionLabel(Strings.debugSection) }
@@ -1564,6 +1880,7 @@ fun AboutScreen(
                 subtitle = Strings.storeLogsDesc,
                 checked = storeLogs,
                 onChange = onStoreLogsChange,
+                shape = groupShape(GroupPosition.First),
             )
         }
         item {
@@ -1572,6 +1889,7 @@ fun AboutScreen(
                 title = Strings.exportLogsTitle,
                 subtitle = Strings.exportLogsDesc,
                 onClick = onExportLogs,
+                shape = groupShape(GroupPosition.Last),
             )
         }
         item { Spacer(modifier = Modifier.height(104.dp)) }
@@ -1583,7 +1901,13 @@ fun AboutScreen(
             title = { Text(Strings.aboutLicenseTitle, style = MaterialTheme.typography.titleLargeEmphasized) },
             text = { Text(Strings.aboutLicenseText) },
             confirmButton = {
-                TextButton(onClick = { showLicense = false }, shapes = ButtonDefaults.shapes()) { Text(Strings.close) }
+                TextButton(
+                    onClick = {
+                        haptics(HapticKind.Tap)
+                        showLicense = false
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(Strings.close) }
             },
         )
     }

@@ -8,6 +8,7 @@ import com.tuxunsentry.android.logic.RecordStore
 import com.tuxunsentry.android.logic.SettingsStore
 import com.tuxunsentry.android.logic.Strings
 import com.tuxunsentry.android.logic.UsbClassifier
+import com.tuxunsentry.android.logic.VibrationHelper
 import com.tuxunsentry.android.model.Detection
 import com.tuxunsentry.android.model.OtgDeviceInfo
 import com.tuxunsentry.android.model.PowerInfo
@@ -261,8 +262,12 @@ object SentryState {
 
     fun switchBackFinished(success: Boolean) {
         _switchingBack.value = false
-        if (!success) {
-            // 自动点失败：已经打开了系统 USB 页，用户手动点一下。
+        if (success) {
+            // 切回成功：轻＋重双跳，告诉用户已经切回仅充电。
+            VibrationHelper.success(appContext)
+        } else {
+            // 自动点失败：两下重震＋通知，已经打开了系统 USB 页，用户手动点一下。
+            VibrationHelper.error(appContext)
             NotificationHelper.notifySwitchFailed(appContext)
         }
     }

@@ -32,13 +32,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -72,11 +73,13 @@ import com.tuxunsentry.android.service.ShizukuHelper
 import com.tuxunsentry.android.service.UsbMonitorService
 import com.tuxunsentry.android.ui.AboutScreen
 import com.tuxunsentry.android.ui.ConfirmCard
+import com.tuxunsentry.android.ui.HapticKind
 import com.tuxunsentry.android.ui.HomeScreen
 import com.tuxunsentry.android.ui.RecordsScreen
 import com.tuxunsentry.android.ui.SettingsScreen
 import com.tuxunsentry.android.ui.ThemeSettingsScreen
 import com.tuxunsentry.android.ui.TuxunSentryTheme
+import com.tuxunsentry.android.ui.rememberHaptics
 import com.tuxunsentry.android.ui.resolveDark
 import java.util.Calendar
 
@@ -468,12 +471,14 @@ private fun SentryApp(
                 },
                 onExportLogs = {
                     if (exportLogsToClipboard(context)) {
+                        VibrationHelper.success(context)
                         Toast.makeText(
                             context,
                             Strings.exportLogsDone,
                             Toast.LENGTH_SHORT,
                         ).show()
                     } else {
+                        VibrationHelper.error(context)
                         Toast.makeText(
                             context,
                             Strings.exportLogsEmpty,
@@ -581,22 +586,27 @@ private fun SentryApp(
         }
     }
 
+    // App 内确认窗：直接用 Dialog 放确认卡，不用 AlertDialog 包一层
+    //（AlertDialog 的空按钮行会多一段间距）。点外面、返回键都不关，
+    // 必须点允许或拒绝；弹出震动还是上面那条 50ms 的线。
     if (showInAppConfirm) {
         val p = pending!!
-        AlertDialog(
-            onDismissRequest = { /* 必须点允许或拒绝，不能划掉 */ },
-            confirmButton = {},
-            text = {
-                ConfirmCard(
-                    detection = p.detection,
-                    isOtg = p.isOtg,
-                    otgKindLabel = p.otgKindLabel,
-                    busy = switchingBack,
-                    onAllow = { SentryState.allowPending(context) },
-                    onDeny = { SentryState.denyPending(context) },
-                )
-            },
-        )
+        Dialog(
+            onDismissRequest = {},
+            properties = DialogProperties(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false,
+            ),
+        ) {
+            ConfirmCard(
+                detection = p.detection,
+                isOtg = p.isOtg,
+                otgKindLabel = p.otgKindLabel,
+                busy = switchingBack,
+                onAllow = { SentryState.allowPending(context) },
+                onDeny = { SentryState.denyPending(context) },
+            )
+        }
     }
 }
 
@@ -607,6 +617,7 @@ private fun FloatingNavBar(
     blur: Boolean,
     onTab: (Int) -> Unit,
 ) {
+    val haptics = rememberHaptics()
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter,
@@ -636,21 +647,36 @@ private fun FloatingNavBar(
                 toggleableItem(
                     checked = tab == 0,
                     label = Strings.home,
-                    onCheckedChange = { if (it) onTab(0) },
+                    onCheckedChange = {
+                        if (it) {
+                            haptics(HapticKind.Toggle)
+                            onTab(0)
+                        }
+                    },
                     icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                     weight = 1f,
                 )
                 toggleableItem(
                     checked = tab == 1,
                     label = Strings.records,
-                    onCheckedChange = { if (it) onTab(1) },
+                    onCheckedChange = {
+                        if (it) {
+                            haptics(HapticKind.Toggle)
+                            onTab(1)
+                        }
+                    },
                     icon = { Icon(Icons.Filled.History, contentDescription = null) },
                     weight = 1f,
                 )
                 toggleableItem(
                     checked = tab == 2,
                     label = Strings.settings,
-                    onCheckedChange = { if (it) onTab(2) },
+                    onCheckedChange = {
+                        if (it) {
+                            haptics(HapticKind.Toggle)
+                            onTab(2)
+                        }
+                    },
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                     weight = 1f,
                 )
