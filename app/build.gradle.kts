@@ -20,8 +20,8 @@ android {
         applicationId = "com.tuxunsentry.android"
         minSdk = 29
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.1.6"
+        versionCode = 8
+        versionName = "0.1.7"
     }
 
     // resConfigs 在 AGP 9.5 已弃用，改走 androidResources.localeFilters。
