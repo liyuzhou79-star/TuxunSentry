@@ -1,5 +1,10 @@
 package com.tuxunsentry.android.ui
 
+// v0.1.3 全量重做：旧排版（TopAppBar + 直角 NavigationBar、青色状态卡、
+// 连接卡＋今日记录卡那套）全部删掉。照 InstallerX Revived 三张截图的
+// 排版重画：淡紫底、大标题、分组白卡、悬浮胶囊导航栏。只学排版和风格，
+// 文案和内容全是 USB哨兵自己的。
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,23 +17,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.BlurOn
+import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -38,9 +53,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,11 +69,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tuxunsentry.android.BuildConfig
+import com.tuxunsentry.android.logic.SentrySettings
 import com.tuxunsentry.android.logic.Strings
 import com.tuxunsentry.android.model.Detection
 import com.tuxunsentry.android.model.RecordResult
@@ -73,10 +93,165 @@ private fun formatTime(millis: Long): String =
 private fun formatFullTime(millis: Long): String =
     SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(millis))
 
+// ---------------------------------------------------------------- 共用件
+// 全页统一：页边距 24dp；大标题 headlineLargeEmphasized 左对齐；
+// 分组小标题 titleSmall 紫灰色；每行一块独立白卡 20dp 圆角、8dp 间距。
+
+@Composable
+fun PageTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.headlineLargeEmphasized,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
+    )
+}
+
+/** 一行白卡：左图标＋标题＋副标题，右边是开关或右箭头或自定义尾部。 */
+@Composable
+fun RowCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (trailing != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                trailing()
+            }
+        }
+    }
+}
+
+@Composable
+fun SwitchRowCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    RowCard(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
+        onClick = { onChange(!checked) },
+        trailing = { Switch(checked = checked, onCheckedChange = onChange) },
+    )
+}
+
+@Composable
+fun NavRowCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    RowCard(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        trailing = {
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+    )
+}
+
+/** 装置资讯里的一行白卡：标题＋值（值可换两行）。 */
+@Composable
+fun InfoRowCard(title: String, value: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String, color: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodyMedium, color = color)
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = color,
+        )
+    }
+}
+
 // ---------------------------------------------------------------- 确认卡
-// 设计卡第 2 节：屏幕中间一张圆角大卡。设备图标 + 设备名、当前模式
-// （大字）、可疑警告条（有才显示，红色）、厂商 / 类型 / 时间三行小字，
-// 底部两个大按钮。点后按钮变加载态，成功打勾收起，失败留在窗上写清原因。
+// 结构不变（图标＋设备名、当前模式大字、可疑原因红条、详情行、
+// 拒绝红描边／允许实心），只换圆角 28dp、紫色调、强调字阶。
 
 @Composable
 fun ConfirmCard(
@@ -102,7 +277,7 @@ fun ConfirmCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
+        shape = MaterialTheme.shapes.extraLarge,
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -206,26 +381,9 @@ fun ConfirmCard(
     }
 }
 
-@Composable
-private fun DetailRow(label: String, value: String, color: Color) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium, color = color)
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = color,
-        )
-    }
-}
-
 // ---------------------------------------------------------------- 首启权限页
-// 设计卡「权限清单」：首启一张页，一次要齐悬浮窗、无障碍、通知、USB、
-// 存储 / 全部文件访问，逐项写清用途，没开的逐项带去开。不申请联网、
-// 不申请位置。进入按钮一直能点，不拿权限卡人。
+// 大标题＋副文案＋每项一白卡（标题＋状态字＋副文案＋未开时去开启按钮）
+// ＋「全部去开启」＋进入按钮。功能和原来一个不少。
 
 data class OnboardingItem(
     val title: String,
@@ -242,29 +400,35 @@ fun OnboardingScreen(
 ) {
     val remaining = items.count { !it.isOn }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Spacer(modifier = Modifier.height(16.dp)) }
         item {
             Icon(
                 imageVector = Icons.Filled.Security,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(48.dp).padding(top = 24.dp),
             )
         }
         item {
             Text(
                 text = Strings.onboardingTitle,
-                style = MaterialTheme.typography.headlineMediumEmphasized,
+                style = MaterialTheme.typography.headlineLargeEmphasized,
             )
         }
         item {
             Text(text = Strings.onboardingBody, style = MaterialTheme.typography.bodyLarge)
+            Spacer(modifier = Modifier.height(8.dp))
         }
         items(items) { item ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+                shape = RoundedCornerShape(20.dp),
+            ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -303,7 +467,6 @@ fun OnboardingScreen(
                 )
             }
         }
-        // 全部去开启：点一下打开第一个没开的权限，回来再点开下一个。
         if (remaining > 0 && onOpenAll != null) {
             item {
                 OutlinedButton(
@@ -322,13 +485,14 @@ fun OnboardingScreen(
                 Text(Strings.onboardingEnter)
             }
         }
-        item { Spacer(modifier = Modifier.height(16.dp)) }
+        item { Spacer(modifier = Modifier.height(104.dp)) }
     }
 }
 
 // ---------------------------------------------------------------- 主页
-// 设计卡第 1 节：顶部大状态卡（未连接灰 / 仅充电绿 / 传文件橙 / 可疑红）
-// + 电流电压功率 + 本次连接设备信息 + 今日记录入口，全部可滚动。
+// 照截图重画：大标题「主页」＋紫色渐变大状态卡＋两个并排数字卡
+// （今天插了几次／今天拒绝几次）＋「装置资讯」分组白卡＋外置存储卡。
+// 旧主页（状态卡＋本次连接卡＋今日记录卡）已删。
 
 @Composable
 fun HomeScreen(
@@ -339,21 +503,16 @@ fun HomeScreen(
     todayDenied: Int,
     pending: SentryState.PendingConfirm?,
     storageScan: SentryState.StorageScanState?,
+    deviceModel: String,
+    systemText: String,
+    authorizerText: String,
+    settings: SentrySettings,
     crashNotice: Boolean = false,
     onCrashNoticeDismiss: () -> Unit = {},
     onGoRecords: () -> Unit,
     onGoConfirm: () -> Unit,
 ) {
-    val statusColor = when (detection.verdict) {
-        Verdict.SAFE -> if (detection.mode == UsbMode.DISCONNECTED) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            Color(0xFF1B7A3D)
-        }
-        Verdict.NEEDS_CONFIRM -> Color(0xFFB26A00)
-        Verdict.WARNING -> Color(0xFF8C6D00)
-        Verdict.SUSPICIOUS -> MaterialTheme.colorScheme.error
-    }
+    val dark = resolveDark(settings, androidx.compose.foundation.isSystemInDarkTheme())
     val statusText = when {
         detection.mode == UsbMode.DISCONNECTED -> Strings.statusNotConnected
         detection.verdict == Verdict.SUSPICIOUS -> Strings.statusSuspicious
@@ -361,12 +520,31 @@ fun HomeScreen(
         detection.mode.isDataMode -> Strings.statusData
         else -> Strings.statusCharging
     }
+    val statusSub = when {
+        detection.mode == UsbMode.DISCONNECTED -> Strings.statusNotConnectedBody
+        detection.verdict == Verdict.SUSPICIOUS -> Strings.statusSuspicious
+        detection.mode.isDataMode -> Strings.modeName(detection.mode)
+        else -> Strings.modeName(detection.mode)
+    }
+    // 状态卡渐变：安全／未连接走紫色调色盘，可疑走红、警告走黄。
+    val (gradFrom, gradTo) = when (detection.verdict) {
+        Verdict.SUSPICIOUS -> MaterialTheme.colorScheme.errorContainer to
+            MaterialTheme.colorScheme.errorContainer
+        Verdict.WARNING -> MaterialTheme.colorScheme.tertiaryContainer to
+            MaterialTheme.colorScheme.tertiaryContainer
+        else -> statusGradient(settings, dark)
+    }
+    val statusOnColor = when (detection.verdict) {
+        Verdict.SUSPICIOUS -> MaterialTheme.colorScheme.onErrorContainer
+        Verdict.WARNING -> MaterialTheme.colorScheme.onTertiaryContainer
+        else -> if (dark) MaterialTheme.colorScheme.onPrimaryContainer
+        else MaterialTheme.colorScheme.onPrimaryContainer
+    }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Spacer(modifier = Modifier.height(4.dp)) }
-        // 上次启动崩过：顶部提示一句，崩溃信息已自动复制到剪贴板。
+        item { PageTitle(Strings.homeTitle) }
         if (crashNotice) {
             item {
                 Card(
@@ -374,7 +552,7 @@ fun HomeScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                     ),
-                    shape = MaterialTheme.shapes.extraLargeIncreased,
+                    shape = RoundedCornerShape(20.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -400,13 +578,18 @@ fun HomeScreen(
                 }
             }
         }
+        // 紫色大状态卡
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = statusColor),
-                shape = MaterialTheme.shapes.extraLargeIncreased,
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(listOf(gradFrom, gradTo)),
+                        RoundedCornerShape(28.dp),
+                    )
+                    .padding(20.dp),
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = when (detection.verdict) {
@@ -415,24 +598,20 @@ fun HomeScreen(
                                 Verdict.NEEDS_CONFIRM -> Icons.Filled.Security
                             },
                             contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(36.dp),
+                            tint = statusOnColor,
+                            modifier = Modifier.size(32.dp),
                         )
-                        Spacer(modifier = Modifier.size(12.dp))
+                        Spacer(modifier = Modifier.size(16.dp))
                         Column {
                             Text(
                                 text = statusText,
-                                style = MaterialTheme.typography.headlineSmallEmphasized,
-                                color = Color.White,
+                                style = MaterialTheme.typography.titleLargeEmphasized,
+                                color = statusOnColor,
                             )
                             Text(
-                                text = if (detection.mode == UsbMode.DISCONNECTED) {
-                                    Strings.statusNotConnectedBody
-                                } else {
-                                    Strings.modeName(detection.mode)
-                                },
+                                text = statusSub,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White,
+                                color = statusOnColor,
                             )
                         }
                     }
@@ -441,13 +620,13 @@ fun HomeScreen(
                         Text(
                             text = "${Strings.powerLabel}：$powerText",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White,
+                            color = statusOnColor,
                         )
                         if (!isCharging && detection.mode == UsbMode.CHARGING_ONLY) {
                             Text(
                                 text = Strings.statusCharging,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White,
+                                color = statusOnColor,
                             )
                         }
                     }
@@ -457,7 +636,7 @@ fun HomeScreen(
                             onClick = onGoConfirm,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color.White,
-                                contentColor = statusColor,
+                                contentColor = MaterialTheme.colorScheme.primary,
                             ),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -467,71 +646,101 @@ fun HomeScreen(
                 }
             }
         }
+        // 两个并排数字卡
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = Strings.currentConnection,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    if (detection.mode == UsbMode.DISCONNECTED) {
-                        Text(text = Strings.noConnectionYet, style = MaterialTheme.typography.bodyMedium)
-                    } else {
-                        DetailRow(Strings.deviceLabel, detection.deviceName.ifBlank { Strings.unknown }, MaterialTheme.colorScheme.onSurface)
-                        DetailRow(Strings.modeLabel, Strings.modeName(detection.mode), MaterialTheme.colorScheme.onSurface)
-                        if (detection.vendorName.isNotBlank()) {
-                            DetailRow(Strings.vendorLabel, detection.vendorName, MaterialTheme.colorScheme.onSurface)
-                        }
-                        for ((k, v) in detection.detailLines) {
-                            DetailRow(k, v, MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
-                }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                StatCard(
+                    number = todayPlugged,
+                    label = Strings.statPlugged,
+                    modifier = Modifier.weight(1f),
+                    onClick = null,
+                )
+                StatCard(
+                    number = todayDenied,
+                    label = Strings.statDenied,
+                    modifier = Modifier.weight(1f),
+                    onClick = onGoRecords,
+                )
             }
         }
-        item {
-            Card(modifier = Modifier.fillMaxWidth(), onClick = onGoRecords) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(imageVector = Icons.Filled.History, contentDescription = null)
-                    Spacer(modifier = Modifier.size(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = Strings.todayLog,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = Strings.pluggedTimes.format(todayPlugged) + " · " +
-                                Strings.deniedTimes.format(todayDenied),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    TextButton(onClick = onGoRecords) { Text(Strings.viewAll) }
-                }
+        // 装置资讯
+        item { SectionLabel(Strings.deviceInfoSection) }
+        item { InfoRowCard(Strings.deviceLabel, deviceModel) }
+        item { InfoRowCard(Strings.systemLabel, systemText) }
+        item { InfoRowCard(Strings.authorizerLabel, authorizerText) }
+        item { InfoRowCard(Strings.currentModeLabel, Strings.modeName(detection.mode)) }
+        if (detection.mode != UsbMode.DISCONNECTED) {
+            item {
+                InfoRowCard(
+                    Strings.deviceLabel,
+                    detection.deviceName.ifBlank { Strings.unknown },
+                )
+            }
+            if (detection.vendorName.isNotBlank()) {
+                item { InfoRowCard(Strings.vendorLabel, detection.vendorName) }
+            }
+            for ((k, v) in detection.detailLines) {
+                item { InfoRowCard(k, v) }
             }
         }
-        // 外置存储卡：接 U 盘点了允许后才出现，只扫那台外置存储。
         val scan = storageScan
         if (scan != null) {
-            item {
-                StorageCard(scan = scan)
-            }
+            item { StorageCard(scan = scan) }
         }
-        item { Spacer(modifier = Modifier.height(8.dp)) }
+        item { Spacer(modifier = Modifier.height(104.dp)) }
+    }
+}
+
+@Composable
+private fun StatCard(
+    number: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    Card(
+        modifier = modifier.then(
+            if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+        ),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "$number",
+                style = MaterialTheme.typography.headlineLargeEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 // ---------------------------------------------------------------- 外置存储卡
-// 设计卡 v0.1.0：容量、文件系统、文件列表预览。只扫接上的外置存储。
+// 内容沿用旧版（容量、文件系统、文件列表预览），只换白卡样式。
 
 @Composable
 fun StorageCard(scan: SentryState.StorageScanState) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        shape = RoundedCornerShape(20.dp),
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = Strings.storageTitle,
@@ -613,7 +822,7 @@ fun StorageCard(scan: SentryState.StorageScanState) {
 }
 
 // ---------------------------------------------------------------- 记录页
-// 设计卡第 3 节：按时间倒序，可疑整行标红，点开看全部信息，右上角清空。
+// 大标题「记录」＋右上清空；每条一白卡，可疑整卡红底；点开详情弹窗。
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -623,16 +832,13 @@ fun RecordsScreen(
 ) {
     var showClear by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<UsbEventRecord?>(null) }
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = Strings.records,
-                style = MaterialTheme.typography.titleLargeEmphasized,
-            )
+            PageTitle(Strings.records)
             TextButton(
                 onClick = { showClear = true },
                 enabled = records.isNotEmpty(),
@@ -660,7 +866,7 @@ fun RecordsScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(records, key = { it.id }) { record ->
@@ -671,9 +877,10 @@ fun RecordsScreen(
                             containerColor = if (suspicious) {
                                 MaterialTheme.colorScheme.errorContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainer
+                                MaterialTheme.colorScheme.surfaceContainerLow
                             },
                         ),
+                        shape = RoundedCornerShape(20.dp),
                         onClick = { selected = record },
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -705,7 +912,7 @@ fun RecordsScreen(
                         }
                     }
                 }
-                item { Spacer(modifier = Modifier.height(8.dp)) }
+                item { Spacer(modifier = Modifier.height(104.dp)) }
             }
         }
     }
@@ -757,12 +964,13 @@ private fun resultText(result: RecordResult): String = when (result) {
 }
 
 // ---------------------------------------------------------------- 设置页
-// 设计卡第 4 节：检测开关、权限三项（未开点一下跳系统页）、关于（明写限制）。
+// 大标题「设定」＋分组：个人化（主题设定入口）、检测（4 个旧开关全留）、
+// 权限（6 项＋Shizuku 全留）、关于（关于页入口＋版本＋实话＋崩溃记录）。
 
 @Composable
 fun SettingsScreen(
-    settings: com.tuxunsentry.android.logic.SentrySettings,
-    onSettingsChange: (com.tuxunsentry.android.logic.SentrySettings) -> Unit,
+    settings: SentrySettings,
+    onSettingsChange: (SentrySettings) -> Unit,
     overlayOn: Boolean,
     a11yOn: Boolean,
     notifyOn: Boolean,
@@ -777,6 +985,7 @@ fun SettingsScreen(
     shizukuActionEnabled: Boolean = false,
     onShizukuAction: () -> Unit = {},
     onGoAbout: () -> Unit = {},
+    onGoTheme: () -> Unit = {},
     onOpenOverlaySettings: () -> Unit,
     onOpenA11ySettings: () -> Unit,
     onOpenNotifySettings: () -> Unit,
@@ -786,133 +995,171 @@ fun SettingsScreen(
     var showCrash by remember { mutableStateOf(false) }
     var crashCopied by remember { mutableStateOf(false) }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Spacer(modifier = Modifier.height(4.dp)) }
+        item { PageTitle(Strings.settingsTitle) }
+        item { SectionLabel(Strings.personalSection) }
         item {
-            Text(
-                text = Strings.detectSection,
-                style = MaterialTheme.typography.titleLargeEmphasized,
+            NavRowCard(
+                icon = Icons.Filled.Palette,
+                title = Strings.themeGoTo,
+                subtitle = Strings.themeGoToDesc,
+                onClick = onGoTheme,
+            )
+        }
+        item { SectionLabel(Strings.detectSection) }
+        item {
+            SwitchRowCard(
+                icon = Icons.Filled.Security,
+                title = Strings.setAutoAllowCharging,
+                subtitle = Strings.setAutoAllowChargingDesc,
+                checked = settings.autoAllowCharging,
+                onChange = { onSettingsChange(settings.copy(autoAllowCharging = it)) },
             )
         }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    SettingSwitch(
-                        title = Strings.setAutoAllowCharging,
-                        desc = Strings.setAutoAllowChargingDesc,
-                        checked = settings.autoAllowCharging,
-                        onChange = { onSettingsChange(settings.copy(autoAllowCharging = it)) },
-                    )
-                    SettingSwitch(
-                        title = Strings.setRememberAllowed,
-                        desc = Strings.setRememberAllowedDesc,
-                        checked = settings.rememberAllowedDevices,
-                        onChange = { onSettingsChange(settings.copy(rememberAllowedDevices = it)) },
-                    )
-                    SettingSwitch(
-                        title = Strings.setPublicReminder,
-                        desc = Strings.setPublicReminderDesc,
-                        checked = settings.publicChargingReminder,
-                        onChange = { onSettingsChange(settings.copy(publicChargingReminder = it)) },
-                    )
-                    SettingSwitch(
-                        title = Strings.setAutoSwitchLock,
-                        desc = Strings.setAutoSwitchLockDesc,
-                        checked = settings.autoSwitchOnLock,
-                        onChange = { onSettingsChange(settings.copy(autoSwitchOnLock = it)) },
-                    )
-                }
-            }
-        }
-        item {
-            Text(
-                text = Strings.permissionSection,
-                style = MaterialTheme.typography.titleLargeEmphasized,
+            SwitchRowCard(
+                icon = Icons.Filled.CheckCircle,
+                title = Strings.setRememberAllowed,
+                subtitle = Strings.setRememberAllowedDesc,
+                checked = settings.rememberAllowedDevices,
+                onChange = { onSettingsChange(settings.copy(rememberAllowedDevices = it)) },
             )
         }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    PermissionRow(
-                        title = Strings.permOverlay,
-                        desc = Strings.permOverlayDesc,
-                        on = overlayOn,
-                        onClick = onOpenOverlaySettings,
-                    )
-                    PermissionRow(
-                        title = Strings.permA11y,
-                        desc = Strings.permA11yDesc,
-                        on = a11yOn,
-                        onClick = onOpenA11ySettings,
-                    )
-                    PermissionRow(
-                        title = Strings.permNotify,
-                        desc = Strings.permNotifyDesc,
-                        on = notifyOn,
-                        onClick = onOpenNotifySettings,
-                    )
-                    PermissionRow(
-                        title = Strings.permUsb,
-                        desc = Strings.permUsbDesc,
-                        on = usbOn,
-                        onClick = onOpenUsbSettings,
-                    )
-                    PermissionRow(
-                        title = Strings.permStorage,
-                        desc = Strings.permStorageDesc,
-                        on = storageOn,
-                        onClick = onOpenStorageSettings,
-                    )
-                    PermissionRow(
-                        title = Strings.permBattery,
-                        desc = Strings.permBatteryDesc,
-                        on = batteryOn,
-                        onClick = onOpenBatterySettings,
-                    )
-                    // Shizuku（可选）：没装显示「未安装」且点不了，
-                    // 没运行点一下打开 Shizuku，没授权点一下去授权，
-                    // 已就绪显示状态不点。
-                    ListItem(
-                        headlineContent = { Text(Strings.shizukuTitle) },
-                        supportingContent = { Text(Strings.shizukuDesc) },
-                        trailingContent = {
-                            TextButton(
-                                onClick = onShizukuAction,
-                                enabled = shizukuActionEnabled,
-                            ) {
-                                Text(shizukuLabel)
-                            }
-                        },
-                    )
-                }
-            }
-        }
-        item {
-            Text(
-                text = Strings.aboutSection,
-                style = MaterialTheme.typography.titleLargeEmphasized,
+            SwitchRowCard(
+                icon = Icons.Filled.WarningAmber,
+                title = Strings.setPublicReminder,
+                subtitle = Strings.setPublicReminderDesc,
+                checked = settings.publicChargingReminder,
+                onChange = { onSettingsChange(settings.copy(publicChargingReminder = it)) },
             )
         }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                AboutRow(
-                    icon = Icons.Filled.Info,
-                    title = Strings.aboutGoTo,
-                    subtitle = Strings.aboutGoToDesc,
-                    onClick = onGoAbout,
-                )
-            }
+            SwitchRowCard(
+                icon = Icons.Filled.NightsStay,
+                title = Strings.setAutoSwitchLock,
+                subtitle = Strings.setAutoSwitchLockDesc,
+                checked = settings.autoSwitchOnLock,
+                onChange = { onSettingsChange(settings.copy(autoSwitchOnLock = it)) },
+            )
+        }
+        item { SectionLabel(Strings.permissionSection) }
+        item {
+            RowCard(
+                icon = Icons.Filled.Security,
+                title = Strings.permOverlay,
+                subtitle = Strings.permOverlayDesc,
+                onClick = onOpenOverlaySettings,
+                trailing = {
+                    TextButton(onClick = onOpenOverlaySettings) {
+                        Text(if (overlayOn) Strings.permOn else Strings.tapToOpenSettings)
+                    }
+                },
+            )
         }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            RowCard(
+                icon = Icons.Filled.Security,
+                title = Strings.permA11y,
+                subtitle = Strings.permA11yDesc,
+                onClick = onOpenA11ySettings,
+                trailing = {
+                    TextButton(onClick = onOpenA11ySettings) {
+                        Text(if (a11yOn) Strings.permOn else Strings.tapToOpenSettings)
+                    }
+                },
+            )
+        }
+        item {
+            RowCard(
+                icon = Icons.Filled.Info,
+                title = Strings.permNotify,
+                subtitle = Strings.permNotifyDesc,
+                onClick = onOpenNotifySettings,
+                trailing = {
+                    TextButton(onClick = onOpenNotifySettings) {
+                        Text(if (notifyOn) Strings.permOn else Strings.tapToOpenSettings)
+                    }
+                },
+            )
+        }
+        item {
+            RowCard(
+                icon = Icons.Filled.Usb,
+                title = Strings.permUsb,
+                subtitle = Strings.permUsbDesc,
+                onClick = onOpenUsbSettings,
+                trailing = {
+                    TextButton(onClick = onOpenUsbSettings) {
+                        Text(if (usbOn) Strings.permOn else Strings.tapToOpenSettings)
+                    }
+                },
+            )
+        }
+        item {
+            RowCard(
+                icon = Icons.Filled.Folder,
+                title = Strings.permStorage,
+                subtitle = Strings.permStorageDesc,
+                onClick = onOpenStorageSettings,
+                trailing = {
+                    TextButton(onClick = onOpenStorageSettings) {
+                        Text(if (storageOn) Strings.permOn else Strings.tapToOpenSettings)
+                    }
+                },
+            )
+        }
+        item {
+            RowCard(
+                icon = Icons.Filled.Info,
+                title = Strings.permBattery,
+                subtitle = Strings.permBatteryDesc,
+                onClick = onOpenBatterySettings,
+                trailing = {
+                    TextButton(onClick = onOpenBatterySettings) {
+                        Text(if (batteryOn) Strings.permOn else Strings.tapToOpenSettings)
+                    }
+                },
+            )
+        }
+        item {
+            RowCard(
+                icon = Icons.Filled.Security,
+                title = Strings.shizukuTitle,
+                subtitle = Strings.shizukuDesc,
+                onClick = if (shizukuActionEnabled) onShizukuAction else null,
+                trailing = {
+                    TextButton(onClick = onShizukuAction, enabled = shizukuActionEnabled) {
+                        Text(shizukuLabel)
+                    }
+                },
+            )
+        }
+        item { SectionLabel(Strings.aboutSection) }
+        item {
+            NavRowCard(
+                icon = Icons.Filled.Info,
+                title = Strings.aboutGoTo,
+                subtitle = Strings.aboutGoToDesc,
+                onClick = onGoAbout,
+            )
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+                shape = RoundedCornerShape(20.dp),
+            ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(imageVector = Icons.Filled.Info, contentDescription = null)
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
-                            text = "${Strings.versionLabel} ${com.tuxunsentry.android.BuildConfig.VERSION_NAME}",
+                            text = "${Strings.versionLabel} ${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
@@ -921,7 +1168,6 @@ fun SettingsScreen(
                     Text(text = Strings.aboutHonest, style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(text = Strings.openSource, style = MaterialTheme.typography.bodyMedium)
-                    // 上次崩溃记录：能看全文、一键复制。
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -952,9 +1198,8 @@ fun SettingsScreen(
                 }
             }
         }
-        item { Spacer(modifier = Modifier.height(8.dp)) }
+        item { Spacer(modifier = Modifier.height(104.dp)) }
     }
-    // 崩溃记录弹窗：全文可滚，一键复制。
     if (showCrash && crashLog != null) {
         AlertDialog(
             onDismissRequest = { showCrash = false },
@@ -980,45 +1225,169 @@ fun SettingsScreen(
     }
 }
 
-@Composable
-private fun SettingSwitch(
-    title: String,
-    desc: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(desc) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
-    )
-}
+// ---------------------------------------------------------------- 主题设定页
+// 新增（v0.1.3）。照截图：返回圆钮＋标题；「主题风格」组只有
+// Google Material 3 一张选中卡（Miuix 不做）；悬浮底栏开关卡；
+// 「Google Material 3」组：模糊、主题模式（点按循环）、AMOLED、
+// 调色盘（点按循环）、颜色规格（固定 Expressive）、动态颜色。
+// 每个开关都真的改外观，不许摆样子。
 
 @Composable
-private fun PermissionRow(
-    title: String,
-    desc: String,
-    on: Boolean,
-    onClick: () -> Unit,
+fun ThemeSettingsScreen(
+    settings: SentrySettings,
+    onSettingsChange: (SentrySettings) -> Unit,
+    onBack: () -> Unit,
 ) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(desc) },
-        trailingContent = {
-            TextButton(onClick = onClick) {
-                Text(if (on) Strings.permOn else Strings.tapToOpenSettings)
+    val themeModes = listOf("system", "light", "dark")
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 24.dp),
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(
+                            MaterialTheme.colorScheme.surfaceContainerHigh,
+                            CircleShape,
+                        ),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                    text = Strings.themeTitle,
+                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                )
             }
-        },
-    )
+        }
+        item { SectionLabel(Strings.themeStyleSection) }
+        item {
+            // 主题风格只有 Google Material 3 一项，选中态淡紫底＋单选钮。
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                ),
+                shape = RoundedCornerShape(20.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = Strings.themeStyleM3,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Text(
+                            text = Strings.themeStyleM3Desc,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                    RadioButton(selected = true, onClick = null)
+                }
+            }
+        }
+        item {
+            SwitchRowCard(
+                icon = Icons.Filled.Style,
+                title = Strings.themeFloatingNav,
+                subtitle = Strings.themeFloatingNavDesc,
+                checked = settings.floatingNav,
+                onChange = { onSettingsChange(settings.copy(floatingNav = it)) },
+            )
+        }
+        item { SectionLabel(Strings.themeM3Section) }
+        item {
+            SwitchRowCard(
+                icon = Icons.Filled.BlurOn,
+                title = Strings.themeBlur,
+                subtitle = Strings.themeBlurDesc,
+                checked = settings.blur,
+                onChange = { onSettingsChange(settings.copy(blur = it)) },
+            )
+        }
+        item {
+            RowCard(
+                icon = Icons.Filled.BrightnessMedium,
+                title = Strings.themeModeTitle,
+                subtitle = Strings.themeModeName(settings.themeMode),
+                onClick = {
+                    val next = themeModes[(themeModes.indexOf(settings.themeMode) + 1) % themeModes.size]
+                    onSettingsChange(settings.copy(themeMode = next))
+                },
+                trailing = {
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            )
+        }
+        item {
+            SwitchRowCard(
+                icon = Icons.Filled.Contrast,
+                title = Strings.themeAmoled,
+                subtitle = Strings.themeAmoledDesc,
+                checked = settings.amoled,
+                onChange = { onSettingsChange(settings.copy(amoled = it)) },
+            )
+        }
+        item {
+            RowCard(
+                icon = Icons.Filled.Palette,
+                title = Strings.themePalette,
+                subtitle = Strings.themePaletteName(settings.palette),
+                onClick = {
+                    val next = PALETTES[(PALETTES.indexOf(settings.palette) + 1) % PALETTES.size]
+                    onSettingsChange(settings.copy(palette = next))
+                },
+                trailing = {
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            )
+        }
+        item {
+            RowCard(
+                icon = Icons.Filled.WaterDrop,
+                title = Strings.themeSpec,
+                subtitle = Strings.themeSpecValue,
+            )
+        }
+        item {
+            SwitchRowCard(
+                icon = Icons.Filled.WaterDrop,
+                title = Strings.themeDynamic,
+                subtitle = Strings.themeDynamicDesc,
+                checked = settings.dynamicColor,
+                onChange = { onSettingsChange(settings.copy(dynamicColor = it)) },
+            )
+        }
+        item { Spacer(modifier = Modifier.height(104.dp)) }
+    }
 }
 
 // ---------------------------------------------------------------- 关于页
-// 设计卡补充（v0.1.2，他 2026-12-05 亲定，照 InstallerX 关于页的样子、
-// 稍作变化不照抄）：大标题「关于」＋一张大圆角卡（图标＋App 名＋版本号）
-// ＋分组列表卡，每行左图标＋标题＋副标题＋右箭头。分组是「关于」
-// （查看原始码／开放原始码许可／取得更新）和「侦错」（储存日志开关＋
-// 汇出日志）。日志区和设置页「上次崩溃记录」共用同一份日志功能
-// （crash-logs/last-crash.txt + switch_log.txt），不是两套。
+// 大标题「关于」＋大圆角卡（图标块＋App 名＋版本）＋「关于」分组
+// （查看原始码／许可／取得更新）＋「侦错」分组（储存日志开关＋汇出日志）。
 
 @Composable
 fun AboutScreen(
@@ -1027,23 +1396,47 @@ fun AboutScreen(
     onExportLogs: () -> Unit,
     onOpenSource: () -> Unit,
     onOpenUpdates: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     var showLicense by remember { mutableStateOf(false) }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Spacer(modifier = Modifier.height(4.dp)) }
         item {
-            Text(
-                text = Strings.aboutTitle,
-                style = MaterialTheme.typography.headlineMediumEmphasized,
-            )
+            if (onBack != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 24.dp),
+                ) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainerHigh,
+                                CircleShape,
+                            ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = null,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(
+                        text = Strings.aboutTitle,
+                        style = MaterialTheme.typography.headlineMediumEmphasized,
+                    )
+                }
+            } else {
+                PageTitle(Strings.aboutTitle)
+            }
         }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLargeIncreased,
+                shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ),
@@ -1083,64 +1476,50 @@ fun AboutScreen(
                 }
             }
         }
+        item { SectionLabel(Strings.aboutSection) }
         item {
-            Text(
-                text = Strings.aboutSection,
-                style = MaterialTheme.typography.titleLargeEmphasized,
+            NavRowCard(
+                icon = Icons.Filled.Code,
+                title = Strings.aboutSourceTitle,
+                subtitle = Strings.aboutSourceDesc,
+                onClick = onOpenSource,
             )
         }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    AboutRow(
-                        icon = Icons.Filled.Code,
-                        title = Strings.aboutSourceTitle,
-                        subtitle = Strings.aboutSourceDesc,
-                        onClick = onOpenSource,
-                    )
-                    AboutRow(
-                        icon = Icons.Filled.Description,
-                        title = Strings.aboutLicenseTitle,
-                        subtitle = Strings.aboutLicenseDesc,
-                        onClick = { showLicense = true },
-                    )
-                    AboutRow(
-                        icon = Icons.Filled.Update,
-                        title = Strings.aboutUpdatesTitle,
-                        subtitle = Strings.aboutUpdatesDesc,
-                        onClick = onOpenUpdates,
-                    )
-                }
-            }
-        }
-        item {
-            Text(
-                text = Strings.debugSection,
-                style = MaterialTheme.typography.titleLargeEmphasized,
+            NavRowCard(
+                icon = Icons.Filled.Description,
+                title = Strings.aboutLicenseTitle,
+                subtitle = Strings.aboutLicenseDesc,
+                onClick = { showLicense = true },
             )
         }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    SettingSwitch(
-                        title = Strings.storeLogsTitle,
-                        desc = Strings.storeLogsDesc,
-                        checked = storeLogs,
-                        onChange = onStoreLogsChange,
-                    )
-                    ListItem(
-                        headlineContent = { Text(Strings.exportLogsTitle) },
-                        supportingContent = { Text(Strings.exportLogsDesc) },
-                        trailingContent = {
-                            TextButton(onClick = onExportLogs) {
-                                Text(Strings.exportLogsButton)
-                            }
-                        },
-                    )
-                }
-            }
+            NavRowCard(
+                icon = Icons.Filled.Update,
+                title = Strings.aboutUpdatesTitle,
+                subtitle = Strings.aboutUpdatesDesc,
+                onClick = onOpenUpdates,
+            )
         }
-        item { Spacer(modifier = Modifier.height(8.dp)) }
+        item { SectionLabel(Strings.debugSection) }
+        item {
+            SwitchRowCard(
+                icon = Icons.Filled.Info,
+                title = Strings.storeLogsTitle,
+                subtitle = Strings.storeLogsDesc,
+                checked = storeLogs,
+                onChange = onStoreLogsChange,
+            )
+        }
+        item {
+            NavRowCard(
+                icon = Icons.Filled.Description,
+                title = Strings.exportLogsTitle,
+                subtitle = Strings.exportLogsDesc,
+                onClick = onExportLogs,
+            )
+        }
+        item { Spacer(modifier = Modifier.height(104.dp)) }
     }
     if (showLicense) {
         AlertDialog(
@@ -1152,22 +1531,4 @@ fun AboutScreen(
             },
         )
     }
-}
-
-@Composable
-private fun AboutRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(subtitle) },
-        leadingContent = { Icon(imageVector = icon, contentDescription = null) },
-        trailingContent = {
-            Icon(imageVector = Icons.Filled.ChevronRight, contentDescription = null)
-        },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
 }

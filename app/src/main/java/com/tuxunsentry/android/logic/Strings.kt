@@ -14,6 +14,15 @@ object Strings {
 
     // 主页
     val home get() = tr("首页", "Home")
+    val homeTitle get() = tr("主页", "Home")
+    val settingsTitle get() = tr("设定", "Settings")
+    val deviceInfoSection get() = tr("装置资讯", "Device info")
+    val statPlugged get() = tr("今天插线", "Plugged in today")
+    val statDenied get() = tr("今天拒绝", "Refused today")
+    val systemLabel get() = tr("系统", "System")
+    val authorizerLabel get() = tr("正在使用的授权者", "Active authorizer")
+    val currentModeLabel get() = tr("当前 USB 模式", "Current USB mode")
+    val noAuthorizer get() = tr("无", "None")
     val records get() = tr("记录", "Log")
     val settings get() = tr("设置", "Settings")
     val statusNotConnected get() = tr("未连接", "Not connected")
@@ -114,6 +123,10 @@ object Strings {
     val confirm get() = tr("确定", "OK")
 
     // 设置页
+    val personalSection get() = tr("个人化", "Personalization")
+    val generalSection get() = tr("一般", "General")
+    val themeGoTo get() = tr("主题设定", "Theme settings")
+    val themeGoToDesc get() = tr("更改应用程式主题", "Change the app theme")
     val detectSection get() = tr("检测", "Detection")
     val setAutoAllowCharging get() = tr("充电自动放行", "Auto-allow charging only")
     val setAutoAllowChargingDesc get() = tr("只充电时不打扰你，直接放行", "Charging-only connections pass without bothering you")
@@ -140,6 +153,43 @@ object Strings {
     val versionLabel get() = tr("版本", "Version")
     val openSource get() = tr("免费开源（GPLv3），不联网、不读位置、不读文件内容。", "Free and open source (GPLv3). No internet, no location, no file contents read.")
     val tapToOpenSettings get() = tr("点一下去开启", "Tap to enable")
+
+    // 主题设定页（v0.1.3：只做 Google Material 3，Miuix 不做）
+    val themeTitle get() = tr("主题设定", "Theme settings")
+    val themeStyleSection get() = tr("主题风格", "Theme style")
+    val themeStyleM3 get() = tr("Google Material 3", "Google Material 3")
+    val themeStyleM3Desc get() = tr("标准 Material Design 界面", "Standard Material Design interface")
+    val themeFloatingNav get() = tr("启用悬浮底栏", "Floating bottom bar")
+    val themeFloatingNavDesc get() = tr("在屏幕底部显示悬浮样式的导航栏", "Show a floating navigation bar at the bottom of the screen")
+    val themeM3Section get() = tr("Google Material 3", "Google Material 3")
+    val themeBlur get() = tr("启用模糊效果", "Blur effect")
+    val themeBlurDesc get() = tr("为应用程式启用模糊效果", "Enable the blur effect for the app")
+    val themeModeTitle get() = tr("主题模式", "Theme mode")
+    val themeModeSystem get() = tr("追随系统主题", "Follow system theme")
+    val themeModeLight get() = tr("浅色", "Light")
+    val themeModeDark get() = tr("深色", "Dark")
+    val themeAmoled get() = tr("AMOLED Background", "AMOLED Background")
+    val themeAmoledDesc get() = tr("深色下用纯黑背景；浅色下没有变化", "Use a pure black background in dark mode; no change in light mode")
+    val themePalette get() = tr("调色盘样式", "Palette style")
+    val themePaletteTonalSpot get() = tr("Tonal Spot", "Tonal Spot")
+    val themePaletteVibrant get() = tr("Vibrant", "Vibrant")
+    val themePaletteExpressive get() = tr("Expressive", "Expressive")
+    val themeSpec get() = tr("颜色规格", "Color spec")
+    val themeSpecValue get() = tr("Expressive", "Expressive")
+    val themeDynamic get() = tr("动态颜色", "Dynamic color")
+    val themeDynamicDesc get() = tr("跟随系统壁纸取色（Android 12 以上才有效）", "Take colors from the system wallpaper (Android 12 or later)")
+
+    fun themeModeName(mode: String): String = when (mode) {
+        "light" -> themeModeLight
+        "dark" -> themeModeDark
+        else -> themeModeSystem
+    }
+
+    fun themePaletteName(palette: String): String = when (palette) {
+        "vibrant" -> themePaletteVibrant
+        "expressive" -> themePaletteExpressive
+        else -> themePaletteTonalSpot
+    }
 
     // 崩溃记录（v0.1.1：崩溃自动复制到剪贴板）
     val crashNotice get() = tr("上次启动崩溃了，崩溃信息已自动复制到剪贴板，发给开发者就能定位。", "The app crashed on last launch. The crash report was copied to the clipboard automatically — send it to the developer to find the cause.")
