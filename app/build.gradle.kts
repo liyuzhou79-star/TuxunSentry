@@ -1,8 +1,8 @@
-// AGP 9 内置 Kotlin：org.jetbrains.kotlin.android 和
-// org.jetbrains.kotlin.plugin.compose 都不用再套，
-// buildFeatures.compose = true 时 AGP 自己接管 Compose 编译器。
+// AGP 9 内置 Kotlin：org.jetbrains.kotlin.android 不用再套；
+// 但 Compose 编译器插件仍要显式套（Kotlin 2.0 起的硬性要求）。
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -16,7 +16,11 @@ android {
         targetSdk = 37
         versionCode = 2
         versionName = "0.1.1"
-        resConfigs("zh")
+    }
+
+    // resConfigs 在 AGP 9.5 已弃用，改走 androidResources.localeFilters。
+    androidResources {
+        localeFilters += "zh"
     }
 
     // Pinned signing for every build: the keystore committed at

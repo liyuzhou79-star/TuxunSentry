@@ -11,4 +11,8 @@ buildscript {
 
 plugins {
     id("com.android.application") version "9.5.3" apply false
+    // Compose 编译器插件：AGP 9 内置 Kotlin 只管 Kotlin 本身，
+    // Compose 编译器从 Kotlin 2.0 起仍要显式套（CI 47533769678
+    // 实测：不套就报 "Compose Compiler Gradle plugin is required"）。
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0" apply false
 }
