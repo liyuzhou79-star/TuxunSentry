@@ -146,7 +146,7 @@ private fun amoledScheme(base: ColorScheme): ColorScheme = base.copy(
     surfaceContainerHigh = Color(0xFF141414),
 )
 
-// Expressive 形状档：大卡 28dp、分组白卡 20dp、胶囊导航 36dp。
+// Expressive 形状档：大卡 28dp、分组分组卡 20dp、胶囊导航 36dp。
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(8.dp),
