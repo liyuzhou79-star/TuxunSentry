@@ -2,15 +2,19 @@ package com.tuxunsentry.android.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val LightColors = lightColorScheme(
+// 真正的 M3 Expressive（material3 1.5.0，BOM 2026.11.01）：
+// 浅色走 expressiveLightColorScheme；注意 1.5.0 里没有
+// expressiveDarkColorScheme()，深色继续用 darkColorScheme()。
+private val LightColors = expressiveLightColorScheme(
     primary = Color(0xFF00696D),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFF6FF7F8),
@@ -48,12 +52,18 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFBEC8C8),
 )
 
+// Expressive 形状档：1.5.0 在 Shapes 上加了 largeIncreased /
+// extraLargeIncreased / extraExtraLarge 三档更大的圆角，
+// 大卡用 extraLargeIncreased 才有 Expressive 那种圆润感。
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
     large = RoundedCornerShape(20.dp),
+    largeIncreased = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp),
+    extraLargeIncreased = RoundedCornerShape(36.dp),
+    extraExtraLarge = RoundedCornerShape(44.dp),
 )
 
 @Composable
@@ -61,8 +71,9 @@ fun TuxunSentryTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
+    MaterialExpressiveTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
+        motionScheme = MotionScheme.expressive(),
         shapes = AppShapes,
         content = content,
     )

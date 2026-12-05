@@ -7,13 +7,12 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -31,6 +30,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
+import com.tuxunsentry.android.logic.VibrationHelper
 import com.tuxunsentry.android.model.Detection
 import com.tuxunsentry.android.ui.ConfirmCard
 import com.tuxunsentry.android.ui.TuxunSentryTheme
@@ -56,8 +56,10 @@ private class OverlayLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
 
 /**
  * 悬浮确认窗：系统级悬浮窗里的确认卡。
- * M3 Expressive 强调缓动：卡片从下往上弹簧进入，带一点缩放；
- * 收起时缩小淡出。没有悬浮窗权限时不弹，改为只发通知。
+ * 动效走真正的 M3 Expressive MotionScheme（material3 1.5.0）：
+ * 卡片用默认空间弹簧从下往上进入、带一点缩放，收起用快速弹簧
+ * 缩小淡出。之前自己拿 spring(DampingRatioMediumBouncy) 仿的
+ * 那套已删掉。没有悬浮窗权限时不弹，改为只发通知。
  */
 object OverlayManager {
     private var view: ComposeView? = null
@@ -71,6 +73,8 @@ object OverlayManager {
     fun show(context: Context, detection: Detection) {
         if (!canDrawOverlays(context)) return
         current = detection
+        // 确认窗弹出：系统短震一次（v0.1.1 设计卡写了要震，一直没接线）。
+        VibrationHelper.vibrateOnce(context.applicationContext)
         val appContext = context.applicationContext
         if (view == null) {
             val wm = appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -85,22 +89,21 @@ object OverlayManager {
                             modifier = Modifier.fillMaxSize().padding(24.dp),
                             contentAlignment = androidx.compose.ui.Alignment.Center,
                         ) {
+                            val motionScheme = MaterialTheme.motionScheme
                             AnimatedVisibility(
                                 visible = visible,
                                 enter = slideInVertically(
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMediumLow,
-                                    ),
+                                    animationSpec = motionScheme.defaultSpatialSpec(),
                                     initialOffsetY = { it / 2 },
                                 ) + scaleIn(
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMediumLow,
-                                    ),
+                                    animationSpec = motionScheme.defaultSpatialSpec(),
                                     initialScale = 0.92f,
-                                ) + fadeIn(),
-                                exit = fadeOut() + scaleOut(targetScale = 0.94f),
+                                ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec()),
+                                exit = fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
+                                    scaleOut(
+                                        animationSpec = motionScheme.fastSpatialSpec(),
+                                        targetScale = 0.94f,
+                                    ),
                             ) {
                                 val det = current
                                 if (det != null) {
