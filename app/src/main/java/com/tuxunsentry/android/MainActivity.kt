@@ -1,32 +1,44 @@
 package com.tuxunsentry.android
 
+// v0.1.3 全量重做：旧 TopAppBar + 直角贴底 NavigationBar 全部删掉，
+// 换成底部悬浮胶囊导航栏（主页／记录／设定三项，选中项淡紫胶囊底）。
+// 主题设置状态提到 setContent 顶层，改一个开关整 App 即时换肤。
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -36,12 +48,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tuxunsentry.android.logic.CrashHandler
+import com.tuxunsentry.android.logic.SentrySettings
 import com.tuxunsentry.android.logic.Strings
 import com.tuxunsentry.android.logic.SwitchLog
 import com.tuxunsentry.android.logic.UsbClassifier
@@ -57,6 +73,7 @@ import com.tuxunsentry.android.ui.ConfirmCard
 import com.tuxunsentry.android.ui.HomeScreen
 import com.tuxunsentry.android.ui.RecordsScreen
 import com.tuxunsentry.android.ui.SettingsScreen
+import com.tuxunsentry.android.ui.ThemeSettingsScreen
 import com.tuxunsentry.android.ui.TuxunSentryTheme
 import java.util.Calendar
 
@@ -71,6 +88,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 上次启动崩过：崩溃信息再复制一次，主页顶部给提示。
+        // （崩溃处理器本身由 SentryApplication.onCreate 最先装。）
         pendingCrashNotice = CrashHandler.checkUnseenAndRecopy(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -84,7 +102,15 @@ class MainActivity : ComponentActivity() {
         } catch (_: Exception) {
         }
         setContent {
-            TuxunSentryTheme {
+            // 主题设置状态放最顶层：改一个开关，整 App 即时换肤。
+            var settings by remember {
+                mutableStateOf(SentryState.settingsStore.load())
+            }
+            val updateSettings: (SentrySettings) -> Unit = {
+                settings = it
+                SentryState.settingsStore.save(it)
+            }
+            TuxunSentryTheme(settings = settings) {
                 var crashNotice by remember { mutableStateOf(pendingCrashNotice) }
                 var showOnboarding by remember {
                     mutableStateOf(!SentryState.settingsStore.isOnboardingDone())
@@ -103,6 +129,8 @@ class MainActivity : ComponentActivity() {
                     )
                 } else {
                     SentryApp(
+                        settings = settings,
+                        onSettingsChange = updateSettings,
                         crashNotice = crashNotice,
                         onCrashNoticeDismiss = {
                             crashNotice = false
@@ -306,9 +334,10 @@ private fun OnboardingGate(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SentryApp(
+    settings: SentrySettings,
+    onSettingsChange: (SentrySettings) -> Unit,
     crashNotice: Boolean,
     onCrashNoticeDismiss: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
@@ -320,6 +349,7 @@ private fun SentryApp(
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var showAbout by remember { mutableStateOf(false) }
+    var showTheme by remember { mutableStateOf(false) }
     val detection by SentryState.detection.collectAsState()
     val power by SentryState.power.collectAsState()
     val pending by SentryState.pending.collectAsState()
@@ -337,9 +367,6 @@ private fun SentryApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val records = remember(recordsVersion, resumeTick) { SentryState.records() }
-    var settings by remember {
-        mutableStateOf(SentryState.settingsStore.load())
-    }
     val context = androidx.compose.ui.platform.LocalContext.current
 
     // 今日统计：今天插了几次、拒绝几次。
@@ -376,157 +403,160 @@ private fun SentryApp(
     val shizukuActionEnabled = shizukuStatus == ShizukuHelper.Status.NOT_RUNNING ||
         shizukuStatus == ShizukuHelper.Status.NO_PERMISSION
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (showAbout) Strings.aboutTitle
-                        else Strings.tr("USB哨兵", "USB Sentry"),
+    // 装置资讯：用手机自己的真实数据。
+    val deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}"
+    val systemText = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+    val authorizerText = if (shizukuStatus == ShizukuHelper.Status.NOT_INSTALLED) {
+        Strings.noAuthorizer
+    } else {
+        shizukuLabel
+    }
+
+    val showNav = !showAbout && !showTheme
+    Box(modifier = Modifier.fillMaxSize()) {
+        when {
+            showAbout -> AboutScreen(
+                storeLogs = settings.storeLogs,
+                onStoreLogsChange = {
+                    onSettingsChange(settings.copy(storeLogs = it))
+                },
+                onExportLogs = {
+                    if (exportLogsToClipboard(context)) {
+                        Toast.makeText(
+                            context,
+                            Strings.exportLogsDone,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            context,
+                            Strings.exportLogsEmpty,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+                onOpenSource = {
+                    openUrl(context, "https://github.com/liyuzhou79-star/TuxunSentry")
+                },
+                onOpenUpdates = {
+                    openUrl(
+                        context,
+                        "https://github.com/liyuzhou79-star/TuxunSentry/releases",
                     )
                 },
-                navigationIcon = {
-                    if (showAbout) {
-                        IconButton(onClick = { showAbout = false }) {
-                            Icon(
-                                imageVector = Icons.Filled.ArrowBack,
-                                contentDescription = null,
-                            )
+                onBack = { showAbout = false },
+            )
+            showTheme -> ThemeSettingsScreen(
+                settings = settings,
+                onSettingsChange = onSettingsChange,
+                onBack = { showTheme = false },
+            )
+            tab == 0 -> HomeScreen(
+                detection = detection,
+                powerText = UsbClassifier.formatPower(
+                    power.currentMicroAmps,
+                    power.voltageMilliVolts,
+                ),
+                isCharging = power.isCharging,
+                todayPlugged = todayPlugged,
+                todayDenied = todayDenied,
+                pending = pending,
+                storageScan = storageScan,
+                deviceModel = deviceModel,
+                systemText = systemText,
+                authorizerText = authorizerText,
+                settings = settings,
+                crashNotice = crashNotice,
+                onCrashNoticeDismiss = onCrashNoticeDismiss,
+                onGoRecords = { tab = 1 },
+                onGoConfirm = {
+                    // 点「去确认」：没悬浮窗权限就弹 App 内弹窗
+                    // （showInAppConfirm 已由 pending 驱动），
+                    // 有权限就确保悬浮窗在最前。
+                    pending?.let {
+                        if (OverlayManager.canDrawOverlays(context)) {
+                            OverlayManager.show(context, it.detection)
                         }
                     }
                 },
             )
-        },
-        bottomBar = {
-            if (!showAbout) {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
-                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                        label = { Text(Strings.home) },
-                    )
-                    NavigationBarItem(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
-                        icon = { Icon(Icons.Filled.History, contentDescription = null) },
-                        label = { Text(Strings.records) },
-                    )
-                    NavigationBarItem(
-                        selected = tab == 2,
-                        onClick = { tab = 2 },
-                        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                        label = { Text(Strings.settings) },
-                    )
-                }
-            }
-        },
-    ) { padding ->
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier.padding(padding),
-        ) {
-            when {
-                showAbout -> AboutScreen(
-                    storeLogs = settings.storeLogs,
-                    onStoreLogsChange = {
-                        settings = settings.copy(storeLogs = it)
-                        SentryState.settingsStore.save(settings)
-                    },
-                    onExportLogs = {
-                        if (exportLogsToClipboard(context)) {
-                            Toast.makeText(
-                                context,
-                                Strings.exportLogsDone,
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        } else {
-                            Toast.makeText(
-                                context,
-                                Strings.exportLogsEmpty,
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                    },
-                    onOpenSource = {
-                        openUrl(context, "https://github.com/liyuzhou79-star/TuxunSentry")
-                    },
-                    onOpenUpdates = {
-                        openUrl(
-                            context,
-                            "https://github.com/liyuzhou79-star/TuxunSentry/releases",
+            tab == 1 -> RecordsScreen(
+                records = records,
+                onClear = { SentryState.clearRecords() },
+            )
+            tab == 2 -> SettingsScreen(
+                settings = settings,
+                onSettingsChange = onSettingsChange,
+                overlayOn = OverlayManager.canDrawOverlays(context),
+                a11yOn = SentryAccessibilityService.isEnabled(context),
+                notifyOn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    ) == PackageManager.PERMISSION_GRANTED
+                } else {
+                    true
+                },
+                usbOn = true,
+                storageOn = android.os.Environment.isExternalStorageManager(),
+                switchLog = readSwitchLog(context),
+                crashLog = remember { CrashHandler.readLastCrash(context) },
+                onCopyCrashLog = { CrashHandler.copyLastCrashToClipboard(context) },
+                batteryOn = isIgnoringBatteryOptimizations(context),
+                onOpenBatterySettings = { openBatteryOptimizationSettings(context) },
+                shizukuLabel = shizukuLabel,
+                shizukuActionEnabled = shizukuActionEnabled,
+                onShizukuAction = {
+                    when (shizukuStatus) {
+                        ShizukuHelper.Status.NOT_RUNNING ->
+                            ShizukuHelper.openShizukuApp(context)
+                        ShizukuHelper.Status.NO_PERMISSION ->
+                            ShizukuHelper.requestPermission()
+                        else -> {}
+                    }
+                },
+                onGoAbout = { showAbout = true },
+                onGoTheme = { showTheme = true },
+                onOpenOverlaySettings = onOpenOverlaySettings,
+                onOpenA11ySettings = onOpenA11ySettings,
+                onOpenNotifySettings = onOpenNotifySettings,
+                onOpenUsbSettings = onOpenUsbSettings,
+                onOpenStorageSettings = onOpenStorageSettings,
+            )
+        }
+        // 底部导航：悬浮胶囊栏（默认）或整宽贴底旧式栏（开关关掉时）。
+        if (showNav) {
+            if (settings.floatingNav) {
+                FloatingNavBar(
+                    tab = tab,
+                    blur = settings.blur,
+                    onTab = { tab = it },
+                )
+            } else {
+                Box(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                ) {
+                    NavigationBar {
+                        NavigationBarItem(
+                            selected = tab == 0,
+                            onClick = { tab = 0 },
+                            icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                            label = { Text(Strings.home) },
                         )
-                    },
-                )
-                tab == 0 -> HomeScreen(
-                    detection = detection,
-                    powerText = UsbClassifier.formatPower(
-                        power.currentMicroAmps,
-                        power.voltageMilliVolts,
-                    ),
-                    isCharging = power.isCharging,
-                    todayPlugged = todayPlugged,
-                    todayDenied = todayDenied,
-                    pending = pending,
-                    storageScan = storageScan,
-                    crashNotice = crashNotice,
-                    onCrashNoticeDismiss = onCrashNoticeDismiss,
-                    onGoRecords = { tab = 1 },
-                    onGoConfirm = {
-                        // 点「去确认」：没悬浮窗权限就弹 App 内弹窗
-                        // （showInAppConfirm 已由 pending 驱动），
-                        // 有权限就确保悬浮窗在最前。
-                        pending?.let {
-                            if (OverlayManager.canDrawOverlays(context)) {
-                                OverlayManager.show(context, it.detection)
-                            }
-                        }
-                    },
-                )
-                tab == 1 -> RecordsScreen(
-                    records = records,
-                    onClear = { SentryState.clearRecords() },
-                )
-                tab == 2 -> SettingsScreen(
-                    settings = settings,
-                    onSettingsChange = {
-                        settings = it
-                        SentryState.settingsStore.save(it)
-                    },
-                    overlayOn = OverlayManager.canDrawOverlays(context),
-                    a11yOn = SentryAccessibilityService.isEnabled(context),
-                    notifyOn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        ContextCompat.checkSelfPermission(
-                            context,
-                            Manifest.permission.POST_NOTIFICATIONS,
-                        ) == PackageManager.PERMISSION_GRANTED
-                    } else {
-                        true
-                    },
-                    usbOn = true,
-                    storageOn = android.os.Environment.isExternalStorageManager(),
-                    switchLog = readSwitchLog(context),
-                    crashLog = remember { CrashHandler.readLastCrash(context) },
-                    onCopyCrashLog = { CrashHandler.copyLastCrashToClipboard(context) },
-                    batteryOn = isIgnoringBatteryOptimizations(context),
-                    onOpenBatterySettings = { openBatteryOptimizationSettings(context) },
-                    shizukuLabel = shizukuLabel,
-                    shizukuActionEnabled = shizukuActionEnabled,
-                    onShizukuAction = {
-                        when (shizukuStatus) {
-                            ShizukuHelper.Status.NOT_RUNNING ->
-                                ShizukuHelper.openShizukuApp(context)
-                            ShizukuHelper.Status.NO_PERMISSION ->
-                                ShizukuHelper.requestPermission()
-                            else -> {}
-                        }
-                    },
-                    onGoAbout = { showAbout = true },
-                    onOpenOverlaySettings = onOpenOverlaySettings,
-                    onOpenA11ySettings = onOpenA11ySettings,
-                    onOpenNotifySettings = onOpenNotifySettings,
-                    onOpenUsbSettings = onOpenUsbSettings,
-                    onOpenStorageSettings = onOpenStorageSettings,
-                )
+                        NavigationBarItem(
+                            selected = tab == 1,
+                            onClick = { tab = 1 },
+                            icon = { Icon(Icons.Filled.History, contentDescription = null) },
+                            label = { Text(Strings.records) },
+                        )
+                        NavigationBarItem(
+                            selected = tab == 2,
+                            onClick = { tab = 2 },
+                            icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                            label = { Text(Strings.settings) },
+                        )
+                    }
+                }
             }
         }
     }
@@ -546,6 +576,96 @@ private fun SentryApp(
                     onDeny = { SentryState.denyPending(context) },
                 )
             },
+        )
+    }
+}
+
+/** 底部悬浮胶囊导航栏：白底圆角 36dp，离边 16dp，选中项淡紫胶囊底。 */
+@Composable
+private fun FloatingNavBar(
+    tab: Int,
+    blur: Boolean,
+    onTab: (Int) -> Unit,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                .height(72.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (blur) {
+                    // 模糊开：半透明底，透出一点下面的内容；关：实色。
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainer
+                },
+            ),
+            shape = RoundedCornerShape(36.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FloatingNavItem(
+                    selected = tab == 0,
+                    icon = Icons.Filled.Home,
+                    label = Strings.home,
+                    onClick = { onTab(0) },
+                )
+                FloatingNavItem(
+                    selected = tab == 1,
+                    icon = Icons.Filled.History,
+                    label = Strings.records,
+                    onClick = { onTab(1) },
+                )
+                FloatingNavItem(
+                    selected = tab == 2,
+                    icon = Icons.Filled.Settings,
+                    label = Strings.settings,
+                    onClick = { onTab(2) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingNavItem(
+    selected: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val pillColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer
+        else Color.Transparent,
+        label = "navPill",
+    )
+    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+    else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .background(pillColor, RoundedCornerShape(24.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(24.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = contentColor,
         )
     }
 }
