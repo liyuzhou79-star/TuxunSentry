@@ -58,18 +58,17 @@ android {
         compose = true
         buildConfig = true
     }
+    packaging {
+        resources {
+            excludes += "DebugProbesKt.bin"
+        }
+    }
 }
 
 // kotlinOptions 在 KGP 2.2+ 下是编译错误，改走 compilerOptions。
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
-}
-    packaging {
-        resources {
-            excludes += "DebugProbesKt.bin"
-        }
     }
 }
 
