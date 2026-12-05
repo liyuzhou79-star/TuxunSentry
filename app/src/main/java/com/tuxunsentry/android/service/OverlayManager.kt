@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -84,10 +86,18 @@ object OverlayManager {
                 setViewTreeSavedStateRegistryOwner(overlayOwner)
                 setContent {
                     TuxunSentryTheme(settings = SentryState.settingsStore.load()) {
-                        Box(
-                            modifier = Modifier.fillMaxSize().padding(24.dp),
-                            contentAlignment = androidx.compose.ui.Alignment.Center,
-                        ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            // 遮罩：确认卡不能直接浮在别的 App 上，要有一层分隔。
+                            // 只遮光不挡触摸（窗口本身 FLAG_NOT_TOUCH_MODAL）。
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.45f)),
+                            )
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                contentAlignment = androidx.compose.ui.Alignment.Center,
+                            ) {
                             val motionScheme = MaterialTheme.motionScheme
                             AnimatedVisibility(
                                 visible = visible,
@@ -116,6 +126,7 @@ object OverlayManager {
                                     )
                                 }
                             }
+                        }
                         }
                     }
                 }
