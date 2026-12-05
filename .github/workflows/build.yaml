@@ -21,12 +21,14 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      # compileSdk 37（安卓 17）：runner 自带的不一定有，先装上，
-      # 已装好时 sdkmanager 只是报已装好，不报错。
+      # compileSdk 37（安卓 17）：runner 自带的 cmdline-tools 仓库里
+      # 还查不到 android-37（CI 47532722184 在这步红过），必须先
+      # sdkmanager --update 刷新仓库再装；已装好时只是报已装好。
       - name: Install Android SDK 37
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0" || \
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --update || true
+          yes | "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0"
 
       - name: Gradle cache
         uses: actions/cache@v5
