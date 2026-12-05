@@ -1,7 +1,8 @@
+// AGP 9 内置 Kotlin：org.jetbrains.kotlin.android 和
+// org.jetbrains.kotlin.plugin.compose 都不用再套，
+// buildFeatures.compose = true 时 AGP 自己接管 Compose 编译器。
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -53,13 +54,18 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
         buildConfig = true
     }
+}
+
+// kotlinOptions 在 KGP 2.2+ 下是编译错误，改走 compilerOptions。
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
     packaging {
         resources {
             excludes += "DebugProbesKt.bin"
