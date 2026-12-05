@@ -84,14 +84,17 @@ kotlin {
 
 dependencies {
     // Compose BOM 2026.11.01（2026-11-18 稳定版）：core Compose 1.13、
-    // material3 1.5.0（真正的 M3 Expressive）。core-ktx / activity /
-    // lifecycle 的版本都跟 BOM 走，不再手写版本号。
+    // material3 1.5.0（真正的 M3 Expressive）。注意：Compose BOM
+    // 只管 Compose 自己的库，core-ktx / activity / lifecycle
+    // 不在 BOM 里，必须手写版本号（CI 47534355051 实测：不写就报
+    // "Could not find androidx.core:core-ktx:."）。
+    // 以下版本是 2026-12-05 当天 AndroidX 官方最新稳定版。
     val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom)
-    implementation("androidx.core:core-ktx")
-    implementation("androidx.activity:activity-compose")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx")
+    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
