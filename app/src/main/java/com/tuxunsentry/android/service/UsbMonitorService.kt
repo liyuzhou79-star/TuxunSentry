@@ -105,7 +105,15 @@ class UsbMonitorService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
         }
-        registerReceiver(receiver, filter)
+        // v0.1.1 同款隐患：安卓 14+ 上 registerReceiver 不带 flag
+        // 直接抛 SecurityException。系统广播（USB / 电池 / 锁屏）
+        // 用 RECEIVER_NOT_EXPORTED 照样能收到，只是不收别的 App 发来的。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(receiver, filter)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
