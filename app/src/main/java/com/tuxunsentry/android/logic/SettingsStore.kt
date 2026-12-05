@@ -1,0 +1,58 @@
+package com.tuxunsentry.android.logic
+
+/** 设置的读写口：Android 侧用 SharedPreferences 实现，单测用内存实现。 */
+interface Prefs {
+    fun getBoolean(key: String, default: Boolean): Boolean
+    fun putBoolean(key: String, value: Boolean)
+    fun getStringSet(key: String): Set<String>
+    fun putStringSet(key: String, value: Set<String>)
+}
+
+data class SentrySettings(
+    val autoAllowCharging: Boolean = true,
+    val rememberAllowedDevices: Boolean = true,
+    val publicChargingReminder: Boolean = true,
+    val autoSwitchOnLock: Boolean = true,
+)
+
+class SettingsStore(private val prefs: Prefs) {
+
+    fun load(): SentrySettings = SentrySettings(
+        autoAllowCharging = prefs.getBoolean(KEY_AUTO_ALLOW_CHARGING, true),
+        rememberAllowedDevices = prefs.getBoolean(KEY_REMEMBER_ALLOWED, true),
+        publicChargingReminder = prefs.getBoolean(KEY_PUBLIC_REMINDER, true),
+        autoSwitchOnLock = prefs.getBoolean(KEY_AUTO_SWITCH_LOCK, true),
+    )
+
+    fun save(settings: SentrySettings) {
+        prefs.putBoolean(KEY_AUTO_ALLOW_CHARGING, settings.autoAllowCharging)
+        prefs.putBoolean(KEY_REMEMBER_ALLOWED, settings.rememberAllowedDevices)
+        prefs.putBoolean(KEY_PUBLIC_REMINDER, settings.publicChargingReminder)
+        prefs.putBoolean(KEY_AUTO_SWITCH_LOCK, settings.autoSwitchOnLock)
+    }
+
+    fun trustedDeviceKeys(): Set<String> = prefs.getStringSet(KEY_TRUSTED_DEVICES)
+
+    fun trustDevice(key: String) {
+        prefs.putStringSet(KEY_TRUSTED_DEVICES, trustedDeviceKeys() + key)
+    }
+
+    fun forgetDevice(key: String) {
+        prefs.putStringSet(KEY_TRUSTED_DEVICES, trustedDeviceKeys() - key)
+    }
+
+    fun isOnboardingDone(): Boolean = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
+
+    fun setOnboardingDone() {
+        prefs.putBoolean(KEY_ONBOARDING_DONE, true)
+    }
+
+    companion object {
+        const val KEY_AUTO_ALLOW_CHARGING = "auto_allow_charging"
+        const val KEY_REMEMBER_ALLOWED = "remember_allowed_devices"
+        const val KEY_PUBLIC_REMINDER = "public_charging_reminder"
+        const val KEY_AUTO_SWITCH_LOCK = "auto_switch_on_lock"
+        const val KEY_TRUSTED_DEVICES = "trusted_devices"
+        const val KEY_ONBOARDING_DONE = "onboarding_done"
+    }
+}
