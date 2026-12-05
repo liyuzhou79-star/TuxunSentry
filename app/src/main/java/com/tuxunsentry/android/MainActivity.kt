@@ -1,6 +1,6 @@
 package com.tuxunsentry.android
 
-// 底部导航是悬浮胶囊导航栏（主页／记录／设定三项，选中项淡紫胶囊底）。
+// 底部导航是悬浮胶囊导航栏（主页／记录／设定三项，M3E ButtonGroup 单选）。
 // 主题设置状态提到 setContent 顶层，改一个开关整 App 即时换肤。
 
 import android.Manifest
@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -20,10 +21,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
@@ -35,9 +38,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,8 +51,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -70,6 +77,7 @@ import com.tuxunsentry.android.ui.RecordsScreen
 import com.tuxunsentry.android.ui.SettingsScreen
 import com.tuxunsentry.android.ui.ThemeSettingsScreen
 import com.tuxunsentry.android.ui.TuxunSentryTheme
+import com.tuxunsentry.android.ui.resolveDark
 import java.util.Calendar
 
 class MainActivity : ComponentActivity() {
@@ -82,6 +90,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 全面屏：内容画到状态栏/导航栏后面，底色由下面的 Surface 画，
+        // 各页自己吃 statusBarsPadding，胶囊栏吃 navigationBarsPadding。
+        enableEdgeToEdge()
         // 上次启动崩过：崩溃信息再复制一次，主页顶部给提示。
         // （崩溃处理器本身由 SentryApplication.onCreate 最先装。）
         pendingCrashNotice = CrashHandler.checkUnseenAndRecopy(this)
@@ -106,6 +117,23 @@ class MainActivity : ComponentActivity() {
                 SentryState.settingsStore.save(it)
             }
             TuxunSentryTheme(settings = settings) {
+                // 底色必须画出来：窗口背景是透明的，不画 Surface 的话
+                // 页面底就是透出来的黑，浅色档下标题会直接看不见（v0.1.4 截图）。
+                val dark = resolveDark(settings, isSystemInDarkTheme())
+                val view = LocalView.current
+                SideEffect {
+                    // 状态栏/导航栏图标随主题反色：浅色档用深图标，深色档用浅图标。
+                    (view.context as? android.app.Activity)?.window?.let { window ->
+                        WindowCompat.getInsetsController(window, view).apply {
+                            isAppearanceLightStatusBars = !dark
+                            isAppearanceLightNavigationBars = !dark
+                        }
+                    }
+                }
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                ) {
                 var crashNotice by remember { mutableStateOf(pendingCrashNotice) }
                 var showOnboarding by remember {
                     mutableStateOf(!SentryState.settingsStore.isOnboardingDone())
@@ -159,6 +187,7 @@ class MainActivity : ComponentActivity() {
                             openBatteryOptimizationSettings(this)
                         },
                     )
+                }
                 }
             }
         }
@@ -219,8 +248,6 @@ private fun OnboardingGate(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    @Suppress("UNUSED_VARIABLE")
-    val tick = resumeTick
     val notifyOn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         ContextCompat.checkSelfPermission(
             context,
@@ -229,7 +256,10 @@ private fun OnboardingGate(
     } else {
         true
     }
-    val items = listOf(
+    // 从系统设置页回来（ON_RESUME）要刷新权限状态：items 按 resumeTick
+    // 重算，否则开了权限回来卡片还显示「未开启」。
+    val items = remember(resumeTick) {
+    listOf(
         com.tuxunsentry.android.ui.OnboardingItem(
             title = Strings.permOverlay,
             desc = Strings.permOverlayDesc,
@@ -321,6 +351,7 @@ private fun OnboardingGate(
             }
         },
     )
+    }
     com.tuxunsentry.android.ui.OnboardingScreen(
         items = items,
         onEnter = onEnter,
@@ -584,6 +615,7 @@ private fun FloatingNavBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                .navigationBarsPadding()
                 .height(72.dp),
             colors = CardDefaults.cardColors(
                 containerColor = if (blur) {
