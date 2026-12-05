@@ -34,12 +34,6 @@ object Strings {
     val statusWarning get() = tr("陌生设备", "Unknown device")
     val goConfirm get() = tr("去确认", "Review")
     val powerLabel get() = tr("充电功率", "Charging power")
-    val currentConnection get() = tr("本次连接", "This connection")
-    val noConnectionYet get() = tr("还没插线", "Nothing plugged in")
-    val todayLog get() = tr("今日记录", "Today")
-    val pluggedTimes get() = tr("插线 %1\$d 次", "Plugged in %1\$d times")
-    val deniedTimes get() = tr("拒绝 %1\$d 次", "Refused %1\$d times")
-    val viewAll get() = tr("查看全部", "View all")
     val deviceLabel get() = tr("设备", "Device")
     val modeLabel get() = tr("模式", "Mode")
     val vendorLabel get() = tr("厂商", "Vendor")
@@ -100,8 +94,6 @@ object Strings {
     val allowButton get() = tr("允许传文件", "Allow file transfer")
     val allowOtgButton get() = tr("允许连接", "Allow connection")
     val switchingBack get() = tr("正在切回仅充电…", "Switching back to charging only…")
-    val switchedBack get() = tr("已切回仅充电", "Switched back to charging only")
-    val allowedToast get() = tr("已允许本次传输", "Transfer allowed for this time")
     val switchFailed get() = tr("自动切换失败，已打开系统 USB 设置，请手动点「仅充电」", "Auto-switch failed. System USB settings opened — please tap \"Charging only\" yourself")
     val switchFailedShort get() = tr("自动切换失败", "Auto-switch failed")
     val publicReminder get() = tr("公共充电口：先确认是仅充电再离开", "Public charging port: make sure it is charging-only before you walk away")
@@ -112,7 +104,6 @@ object Strings {
     val clearLog get() = tr("清空记录", "Clear log")
     val clearLogTitle get() = tr("清空全部记录？", "Clear the whole log?")
     val clearLogText get() = tr("会删掉全部插拔记录，删了找不回来。", "All plug-in records will be deleted.")
-    val logCleared get() = tr("记录已清空", "Log cleared")
     val resultAllowed get() = tr("已放行", "Allowed")
     val resultDenied get() = tr("已拒绝", "Refused")
     val resultSuspicious get() = tr("可疑", "Suspicious")
@@ -125,7 +116,6 @@ object Strings {
 
     // 设置页
     val personalSection get() = tr("个人化", "Personalization")
-    val generalSection get() = tr("一般", "General")
     val themeGoTo get() = tr("主题设定", "Theme settings")
     val themeGoToDesc get() = tr("更改应用程式主题", "Change the app theme")
     val detectSection get() = tr("检测", "Detection")
@@ -178,18 +168,6 @@ object Strings {
     val themeDynamic get() = tr("动态颜色", "Dynamic color")
     val themeDynamicDesc get() = tr("跟随系统壁纸取色（Android 12 以上才有效）", "Take colors from the system wallpaper (Android 12 or later)")
 
-    fun themeModeName(mode: String): String = when (mode) {
-        "light" -> themeModeLight
-        "dark" -> themeModeDark
-        else -> themeModeSystem
-    }
-
-    fun themePaletteName(palette: String): String = when (palette) {
-        "vibrant" -> themePaletteVibrant
-        "expressive" -> themePaletteExpressive
-        else -> themePaletteTonalSpot
-    }
-
     // 崩溃记录（崩溃自动复制到剪贴板）
     val crashNotice get() = tr("上次启动崩溃了，崩溃信息已自动复制到剪贴板，发给开发者就能定位。", "The app crashed on last launch. The crash report was copied to the clipboard automatically — send it to the developer to find the cause.")
     val crashNoticeDismiss get() = tr("知道了", "Got it")
@@ -201,8 +179,6 @@ object Strings {
 
     // 服务 / 通知
     val watchingNotification get() = tr("USB哨兵正在看守接口", "USB Sentry is watching the port")
-    val suspiciousNotification get() = tr("发现可疑 USB 设备", "Suspicious USB device found")
-    val suspiciousNotificationBody get() = tr("点开确认要不要传数据", "Tap to decide whether to allow data transfer")
     val pluggedTitle get() = tr("USB 已插入", "USB plugged in")
     val pluggedSuspiciousTitle get() = tr("可疑设备", "Suspicious device")
     val pluggedHint get() = tr("点开查看完整信息", "Tap for full details")
@@ -227,7 +203,6 @@ object Strings {
     val permBattery get() = tr("忽略电池优化", "Ignore battery optimization")
     val permBatteryDesc get() = tr("看守服务不被系统杀掉，插线才能一直有人盯着", "Keeps the watcher service alive so the port is always guarded")
     val onboardingOpenAll get() = tr("全部去开启", "Enable them all")
-    val permReady get() = tr("就绪", "Ready")
 
     // Shizuku 辅通道（可选，不强制）
     val shizukuTitle get() = tr("Shizuku（可选）", "Shizuku (optional)")
@@ -257,7 +232,6 @@ object Strings {
     val storeLogsDesc get() = tr("保存崩溃记录和切换日志；关掉后不再保存，也不再自动复制到剪贴板", "Saves crash reports and switch logs. When off, nothing is saved and nothing is auto-copied to the clipboard.")
     val exportLogsTitle get() = tr("汇出日志", "Export logs")
     val exportLogsDesc get() = tr("把崩溃记录和切换日志复制到剪贴板", "Copies the crash report and switch logs to the clipboard")
-    val exportLogsButton get() = tr("汇出", "Export")
     val exportLogsDone get() = tr("日志已复制到剪贴板", "Logs copied to the clipboard")
     val exportLogsEmpty get() = tr("没有可汇出的日志", "No logs to export")
 }

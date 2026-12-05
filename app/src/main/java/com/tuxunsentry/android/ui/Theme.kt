@@ -90,8 +90,6 @@ private fun paletteFor(name: String): Palette = when (name) {
     else -> TonalSpot
 }
 
-/** 调色盘名（存 SharedPreferences 的值）→ 显示名，由主题设定页点按循环。 */
-val PALETTES = listOf("tonal_spot", "vibrant", "expressive")
 
 private fun lightScheme(p: Palette): ColorScheme = lightColorScheme(
     primary = p.primary,

@@ -2,5 +2,4 @@
 <resources>
     <string name="app_name">USB哨兵</string>
     <string name="a11y_service_description">USB哨兵的辅助功能：只在你点「拒绝」后，帮你点一下系统 USB 设置里的「仅充电」。不会读取其他页面的内容。</string>
-    <string name="onboarding_title">先把权限一次开齐</string>
 </resources>
