@@ -6,12 +6,13 @@ plugins {
 
 android {
     namespace = "com.tuxunsentry.android"
-    compileSdk = 35
+    // Compose BOM 2026.11.01 要求 compileSdk 37（Kotlin 2.2+）。
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.tuxunsentry.android"
         minSdk = 29
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 2
         versionName = "0.1.1"
         resConfigs("zh")
@@ -67,22 +68,28 @@ android {
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2024.09.00")
+    // Compose BOM 2026.11.01（2026-11-18 稳定版）：core Compose 1.13、
+    // material3 1.5.0（真正的 M3 Expressive）。core-ktx / activity /
+    // lifecycle 的版本都跟 BOM 走，不再手写版本号。
+    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom)
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.activity:activity-compose:1.9.2")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("androidx.core:core-ktx")
+    implementation("androidx.activity:activity-compose")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("org.json:json:20240303")
+    // 显式依赖协程（原来只靠 lifecycle 间接带入；存储扫描的裸 Thread
+    // 在后面改成协程作用域）。1.11.0 是 2026-12-05 当天最新稳定版。
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.json:json:20260719")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     // Real org.json on the unit-test classpath: the android.jar copy
     // is a stub that throws on every call, so without this the
     // RecordStore tests fail with "Stub!".
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260719")
 }
