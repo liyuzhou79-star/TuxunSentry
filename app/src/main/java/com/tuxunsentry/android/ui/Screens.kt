@@ -1,6 +1,9 @@
 package com.tuxunsentry.android.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,15 +15,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -45,8 +52,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tuxunsentry.android.BuildConfig
 import com.tuxunsentry.android.logic.Strings
 import com.tuxunsentry.android.model.Detection
 import com.tuxunsentry.android.model.RecordResult
@@ -93,7 +102,7 @@ fun ConfirmCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -115,8 +124,7 @@ fun ConfirmCard(
                             isOtg -> otgKindLabel
                             else -> Strings.confirmTitle
                         },
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         color = onContainer,
                     )
                     Text(
@@ -129,8 +137,7 @@ fun ConfirmCard(
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = if (isOtg) otgKindLabel else Strings.modeName(detection.mode),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
                 color = onContainer,
             )
             if (detection.reasons.isNotEmpty()) {
@@ -250,8 +257,7 @@ fun OnboardingScreen(
         item {
             Text(
                 text = Strings.onboardingTitle,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
             )
         }
         item {
@@ -368,7 +374,7 @@ fun HomeScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                     ),
-                    shape = MaterialTheme.shapes.extraLarge,
+                    shape = MaterialTheme.shapes.extraLargeIncreased,
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -398,7 +404,7 @@ fun HomeScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = statusColor),
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = MaterialTheme.shapes.extraLargeIncreased,
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -416,8 +422,7 @@ fun HomeScreen(
                         Column {
                             Text(
                                 text = statusText,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.headlineSmallEmphasized,
                                 color = Color.White,
                             )
                             Text(
@@ -626,8 +631,7 @@ fun RecordsScreen(
         ) {
             Text(
                 text = Strings.records,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLargeEmphasized,
             )
             TextButton(
                 onClick = { showClear = true },
@@ -769,6 +773,10 @@ fun SettingsScreen(
     onCopyCrashLog: () -> Unit = {},
     batteryOn: Boolean = false,
     onOpenBatterySettings: () -> Unit = {},
+    shizukuLabel: String = "",
+    shizukuActionEnabled: Boolean = false,
+    onShizukuAction: () -> Unit = {},
+    onGoAbout: () -> Unit = {},
     onOpenOverlaySettings: () -> Unit,
     onOpenA11ySettings: () -> Unit,
     onOpenNotifySettings: () -> Unit,
@@ -785,8 +793,7 @@ fun SettingsScreen(
         item {
             Text(
                 text = Strings.detectSection,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLargeEmphasized,
             )
         }
         item {
@@ -822,8 +829,7 @@ fun SettingsScreen(
         item {
             Text(
                 text = Strings.permissionSection,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLargeEmphasized,
             )
         }
         item {
@@ -865,15 +871,39 @@ fun SettingsScreen(
                         on = batteryOn,
                         onClick = onOpenBatterySettings,
                     )
+                    // Shizuku（可选）：没装显示「未安装」且点不了，
+                    // 没运行点一下打开 Shizuku，没授权点一下去授权，
+                    // 已就绪显示状态不点。
+                    ListItem(
+                        headlineContent = { Text(Strings.shizukuTitle) },
+                        supportingContent = { Text(Strings.shizukuDesc) },
+                        trailingContent = {
+                            TextButton(
+                                onClick = onShizukuAction,
+                                enabled = shizukuActionEnabled,
+                            ) {
+                                Text(shizukuLabel)
+                            }
+                        },
+                    )
                 }
             }
         }
         item {
             Text(
                 text = Strings.aboutSection,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLargeEmphasized,
             )
+        }
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                AboutRow(
+                    icon = Icons.Filled.Info,
+                    title = Strings.aboutGoTo,
+                    subtitle = Strings.aboutGoToDesc,
+                    onClick = onGoAbout,
+                )
+            }
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -979,5 +1009,165 @@ private fun PermissionRow(
                 Text(if (on) Strings.permOn else Strings.tapToOpenSettings)
             }
         },
+    )
+}
+
+// ---------------------------------------------------------------- 关于页
+// 设计卡补充（v0.1.2，他 2026-12-05 亲定，照 InstallerX 关于页的样子、
+// 稍作变化不照抄）：大标题「关于」＋一张大圆角卡（图标＋App 名＋版本号）
+// ＋分组列表卡，每行左图标＋标题＋副标题＋右箭头。分组是「关于」
+// （查看原始码／开放原始码许可／取得更新）和「侦错」（储存日志开关＋
+// 汇出日志）。日志区和设置页「上次崩溃记录」共用同一份日志功能
+// （crash-logs/last-crash.txt + switch_log.txt），不是两套。
+
+@Composable
+fun AboutScreen(
+    storeLogs: Boolean,
+    onStoreLogsChange: (Boolean) -> Unit,
+    onExportLogs: () -> Unit,
+    onOpenSource: () -> Unit,
+    onOpenUpdates: () -> Unit,
+) {
+    var showLicense by remember { mutableStateOf(false) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { Spacer(modifier = Modifier.height(4.dp)) }
+        item {
+            Text(
+                text = Strings.aboutTitle,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
+            )
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLargeIncreased,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primaryContainer,
+                                RoundedCornerShape(16.dp),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Security,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(40.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.size(16.dp))
+                    Column {
+                        Text(
+                            text = Strings.aboutAppName,
+                            style = MaterialTheme.typography.titleLargeEmphasized,
+                        )
+                        Text(
+                            text = "${Strings.versionLabel} ${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            Text(
+                text = Strings.aboutSection,
+                style = MaterialTheme.typography.titleLargeEmphasized,
+            )
+        }
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    AboutRow(
+                        icon = Icons.Filled.Code,
+                        title = Strings.aboutSourceTitle,
+                        subtitle = Strings.aboutSourceDesc,
+                        onClick = onOpenSource,
+                    )
+                    AboutRow(
+                        icon = Icons.Filled.Description,
+                        title = Strings.aboutLicenseTitle,
+                        subtitle = Strings.aboutLicenseDesc,
+                        onClick = { showLicense = true },
+                    )
+                    AboutRow(
+                        icon = Icons.Filled.Update,
+                        title = Strings.aboutUpdatesTitle,
+                        subtitle = Strings.aboutUpdatesDesc,
+                        onClick = onOpenUpdates,
+                    )
+                }
+            }
+        }
+        item {
+            Text(
+                text = Strings.debugSection,
+                style = MaterialTheme.typography.titleLargeEmphasized,
+            )
+        }
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    SettingSwitch(
+                        title = Strings.storeLogsTitle,
+                        desc = Strings.storeLogsDesc,
+                        checked = storeLogs,
+                        onChange = onStoreLogsChange,
+                    )
+                    ListItem(
+                        headlineContent = { Text(Strings.exportLogsTitle) },
+                        supportingContent = { Text(Strings.exportLogsDesc) },
+                        trailingContent = {
+                            TextButton(onClick = onExportLogs) {
+                                Text(Strings.exportLogsButton)
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        item { Spacer(modifier = Modifier.height(8.dp)) }
+    }
+    if (showLicense) {
+        AlertDialog(
+            onDismissRequest = { showLicense = false },
+            title = { Text(Strings.aboutLicenseTitle) },
+            text = { Text(Strings.aboutLicenseText) },
+            confirmButton = {
+                TextButton(onClick = { showLicense = false }) { Text(Strings.close) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun AboutRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        leadingContent = { Icon(imageVector = icon, contentDescription = null) },
+        trailingContent = {
+            Icon(imageVector = Icons.Filled.ChevronRight, contentDescription = null)
+        },
+        modifier = Modifier.clickable(onClick = onClick),
     )
 }

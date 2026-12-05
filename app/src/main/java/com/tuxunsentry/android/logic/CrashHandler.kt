@@ -24,11 +24,20 @@ object CrashHandler {
     private const val FILE = "last-crash.txt"
     private const val UNSEEN = "unseen"
 
+    /** 关于页「储存日志」开关：关掉就不落盘、不自动复制、不留未看标记。 */
+    fun isStoreLogsEnabled(context: Context): Boolean {
+        return runCatching {
+            context.getSharedPreferences("sentry", Context.MODE_PRIVATE)
+                .getBoolean(SettingsStore.KEY_STORE_LOGS, true)
+        }.getOrDefault(true)
+    }
+
     fun install(context: Context) {
         val appContext = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->
             runCatching {
+                if (!isStoreLogsEnabled(appContext)) return@runCatching
                 val report = buildReport(
                     versionName = BuildConfig.VERSION_NAME,
                     versionCode = BuildConfig.VERSION_CODE,

@@ -7,17 +7,20 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -26,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,12 +43,16 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tuxunsentry.android.logic.CrashHandler
 import com.tuxunsentry.android.logic.Strings
+import com.tuxunsentry.android.logic.SwitchLog
 import com.tuxunsentry.android.logic.UsbClassifier
+import com.tuxunsentry.android.logic.VibrationHelper
 import com.tuxunsentry.android.model.RecordResult
 import com.tuxunsentry.android.service.OverlayManager
 import com.tuxunsentry.android.service.SentryAccessibilityService
 import com.tuxunsentry.android.service.SentryState
+import com.tuxunsentry.android.service.ShizukuHelper
 import com.tuxunsentry.android.service.UsbMonitorService
+import com.tuxunsentry.android.ui.AboutScreen
 import com.tuxunsentry.android.ui.ConfirmCard
 import com.tuxunsentry.android.ui.HomeScreen
 import com.tuxunsentry.android.ui.RecordsScreen
@@ -265,6 +273,30 @@ private fun OnboardingGate(
             isOn = isIgnoringBatteryOptimizations(context),
             onOpen = { openBatteryOptimizationSettings(context) },
         ),
+    ) + listOfNotNull(
+        // Shizuku（可选）：没装就不出现这一项，绝不拿它卡人。
+        // 装了才显示：没运行点一下打开 Shizuku，没授权点一下去授权。
+        run {
+            val status = ShizukuHelper.status(context)
+            if (status == ShizukuHelper.Status.NOT_INSTALLED) {
+                null
+            } else {
+                com.tuxunsentry.android.ui.OnboardingItem(
+                    title = Strings.shizukuTitle,
+                    desc = Strings.shizukuDesc,
+                    isOn = status == ShizukuHelper.Status.READY,
+                    onOpen = {
+                        when (status) {
+                            ShizukuHelper.Status.NOT_RUNNING ->
+                                ShizukuHelper.openShizukuApp(context)
+                            ShizukuHelper.Status.NO_PERMISSION ->
+                                ShizukuHelper.requestPermission()
+                            else -> {}
+                        }
+                    },
+                )
+            }
+        },
     )
     com.tuxunsentry.android.ui.OnboardingScreen(
         items = items,
@@ -287,6 +319,7 @@ private fun SentryApp(
     onOpenBatterySettings: () -> Unit,
 ) {
     var tab by remember { mutableIntStateOf(0) }
+    var showAbout by remember { mutableStateOf(false) }
     val detection by SentryState.detection.collectAsState()
     val power by SentryState.power.collectAsState()
     val pending by SentryState.pending.collectAsState()
@@ -324,39 +357,107 @@ private fun SentryApp(
 
     // App 在前台、又没有悬浮窗权限时，用 App 内弹窗代替悬浮窗。
     val showInAppConfirm = pending != null && !OverlayManager.canDrawOverlays(context)
+    // App 内确认窗弹出也短震一次（和悬浮窗同一条线）。
+    LaunchedEffect(showInAppConfirm) {
+        if (showInAppConfirm) VibrationHelper.vibrateOnce(context)
+    }
+
+    // Shizuku 状态：从系统设置页回来（ON_RESUME）要刷新。
+    val shizukuStatus = remember(resumeTick) { ShizukuHelper.status(context) }
+    val shizukuLabel = when (shizukuStatus) {
+        ShizukuHelper.Status.NOT_INSTALLED -> Strings.shizukuNotInstalled
+        ShizukuHelper.Status.NOT_RUNNING -> Strings.shizukuNotRunning
+        ShizukuHelper.Status.NO_PERMISSION -> Strings.shizukuNoPermission
+        ShizukuHelper.Status.READY -> {
+            val mode = ShizukuHelper.modeLabel(context)
+            if (mode.isNotBlank()) "${Strings.shizukuReady} · $mode" else Strings.shizukuReady
+        }
+    }
+    val shizukuActionEnabled = shizukuStatus == ShizukuHelper.Status.NOT_RUNNING ||
+        shizukuStatus == ShizukuHelper.Status.NO_PERMISSION
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(Strings.tr("USB哨兵", "USB Sentry")) })
+            TopAppBar(
+                title = {
+                    Text(
+                        if (showAbout) Strings.aboutTitle
+                        else Strings.tr("USB哨兵", "USB Sentry"),
+                    )
+                },
+                navigationIcon = {
+                    if (showAbout) {
+                        IconButton(onClick = { showAbout = false }) {
+                            Icon(
+                                imageVector = Icons.Filled.ArrowBack,
+                                contentDescription = null,
+                            )
+                        }
+                    }
+                },
+            )
         },
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                    label = { Text(Strings.home) },
-                )
-                NavigationBarItem(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    icon = { Icon(Icons.Filled.History, contentDescription = null) },
-                    label = { Text(Strings.records) },
-                )
-                NavigationBarItem(
-                    selected = tab == 2,
-                    onClick = { tab = 2 },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { Text(Strings.settings) },
-                )
+            if (!showAbout) {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        label = { Text(Strings.home) },
+                    )
+                    NavigationBarItem(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        icon = { Icon(Icons.Filled.History, contentDescription = null) },
+                        label = { Text(Strings.records) },
+                    )
+                    NavigationBarItem(
+                        selected = tab == 2,
+                        onClick = { tab = 2 },
+                        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                        label = { Text(Strings.settings) },
+                    )
+                }
             }
         },
     ) { padding ->
         androidx.compose.foundation.layout.Box(
             modifier = Modifier.padding(padding),
         ) {
-            when (tab) {
-                0 -> HomeScreen(
+            when {
+                showAbout -> AboutScreen(
+                    storeLogs = settings.storeLogs,
+                    onStoreLogsChange = {
+                        settings = settings.copy(storeLogs = it)
+                        SentryState.settingsStore.save(settings)
+                    },
+                    onExportLogs = {
+                        if (exportLogsToClipboard(context)) {
+                            Toast.makeText(
+                                context,
+                                Strings.exportLogsDone,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        } else {
+                            Toast.makeText(
+                                context,
+                                Strings.exportLogsEmpty,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                    onOpenSource = {
+                        openUrl(context, "https://github.com/liyuzhou79-star/TuxunSentry")
+                    },
+                    onOpenUpdates = {
+                        openUrl(
+                            context,
+                            "https://github.com/liyuzhou79-star/TuxunSentry/releases",
+                        )
+                    },
+                )
+                tab == 0 -> HomeScreen(
                     detection = detection,
                     powerText = UsbClassifier.formatPower(
                         power.currentMicroAmps,
@@ -381,11 +482,11 @@ private fun SentryApp(
                         }
                     },
                 )
-                1 -> RecordsScreen(
+                tab == 1 -> RecordsScreen(
                     records = records,
                     onClear = { SentryState.clearRecords() },
                 )
-                2 -> SettingsScreen(
+                tab == 2 -> SettingsScreen(
                     settings = settings,
                     onSettingsChange = {
                         settings = it
@@ -408,6 +509,18 @@ private fun SentryApp(
                     onCopyCrashLog = { CrashHandler.copyLastCrashToClipboard(context) },
                     batteryOn = isIgnoringBatteryOptimizations(context),
                     onOpenBatterySettings = { openBatteryOptimizationSettings(context) },
+                    shizukuLabel = shizukuLabel,
+                    shizukuActionEnabled = shizukuActionEnabled,
+                    onShizukuAction = {
+                        when (shizukuStatus) {
+                            ShizukuHelper.Status.NOT_RUNNING ->
+                                ShizukuHelper.openShizukuApp(context)
+                            ShizukuHelper.Status.NO_PERMISSION ->
+                                ShizukuHelper.requestPermission()
+                            else -> {}
+                        }
+                    },
+                    onGoAbout = { showAbout = true },
                     onOpenOverlaySettings = onOpenOverlaySettings,
                     onOpenA11ySettings = onOpenA11ySettings,
                     onOpenNotifySettings = onOpenNotifySettings,
@@ -439,10 +552,36 @@ private fun SentryApp(
 
 private fun readSwitchLog(context: android.content.Context): String {
     return try {
-        val file = java.io.File(context.filesDir, "switch_log.txt")
-        if (!file.exists()) return ""
-        file.readLines().takeLast(3).joinToString("\n")
+        SwitchLog.readAll(context).lines().takeLast(3).joinToString("\n")
     } catch (_: Exception) {
         ""
     }
+}
+
+private fun openUrl(context: android.content.Context, url: String) {
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+        )
+    }
+}
+
+/** 汇出日志：崩溃记录 + 切换日志拼在一起复制到剪贴板。没有就返回 false。 */
+private fun exportLogsToClipboard(context: android.content.Context): Boolean {
+    val crash = CrashHandler.readLastCrash(context).orEmpty()
+    val switch = SwitchLog.readAll(context)
+    val combined = buildString {
+        if (crash.isNotBlank()) {
+            append("=== ").append(Strings.crashTitle).append(" ===\n")
+            append(crash).append("\n\n")
+        }
+        if (switch.isNotBlank()) {
+            append("=== ").append(Strings.tr("切换日志", "Switch log")).append(" ===\n")
+            append(switch)
+        }
+    }.trim()
+    if (combined.isBlank()) return false
+    return CrashHandler.copyToClipboard(context, combined)
 }

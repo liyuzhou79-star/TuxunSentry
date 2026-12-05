@@ -179,4 +179,36 @@ object Strings {
     val permBatteryDesc get() = tr("看守服务不被系统杀掉，插线才能一直有人盯着", "Keeps the watcher service alive so the port is always guarded")
     val onboardingOpenAll get() = tr("全部去开启", "Enable them all")
     val permReady get() = tr("就绪", "Ready")
+
+    // Shizuku 辅通道（v0.1.2：可选，不强制）
+    val shizukuTitle get() = tr("Shizuku（可选）", "Shizuku (optional)")
+    val shizukuDesc get() = tr("装了 Shizuku，切回仅充电会走 shell 通道，更快更稳；没有它也能用", "With Shizuku installed, switching back to charging-only uses the shell channel — faster and steadier. The app works fine without it.")
+    val shizukuNotInstalled get() = tr("未安装", "Not installed")
+    val shizukuNotRunning get() = tr("没运行", "Not running")
+    val shizukuNoPermission get() = tr("去授权", "Authorize")
+    val shizukuReady get() = tr("已就绪", "Ready")
+
+    // 关于页（v0.1.2：照 InstallerX 关于页的样子，稍作变化不照抄）
+    val aboutTitle get() = tr("关于", "About")
+    val aboutAppName get() = tr("USB哨兵", "USB Sentry")
+    val aboutSourceTitle get() = tr("查看原始码", "View source code")
+    val aboutSourceDesc get() = tr("github.com/liyuzhou79-star/TuxunSentry", "github.com/liyuzhou79-star/TuxunSentry")
+    val aboutLicenseTitle get() = tr("开放原始码许可", "Open source license")
+    val aboutLicenseDesc get() = tr("GNU GPLv3", "GNU GPLv3")
+    val aboutLicenseText get() = tr(
+        "USB哨兵是自由软件，遵循 GNU 通用公共许可证第 3 版（GPLv3）。你可以自由使用、复制、修改和分发，改过的版本也必须同样开源。完整许可文本见仓库里的 LICENSE 文件。",
+        "USB Sentry is free software under the GNU General Public License v3 (GPLv3). You may freely use, copy, modify and distribute it, and modified versions must stay open source under the same license. The full license text is in the LICENSE file in the repository.",
+    )
+    val aboutUpdatesTitle get() = tr("取得更新", "Get updates")
+    val aboutUpdatesDesc get() = tr("在 GitHub 发布页查看最新版", "See the latest release on GitHub")
+    val aboutGoTo get() = tr("关于 USB哨兵", "About USB Sentry")
+    val aboutGoToDesc get() = tr("原始码、许可、更新与日志", "Source code, license, updates and logs")
+    val debugSection get() = tr("侦错", "Debug")
+    val storeLogsTitle get() = tr("储存日志", "Store logs")
+    val storeLogsDesc get() = tr("保存崩溃记录和切换日志；关掉后不再保存，也不再自动复制到剪贴板", "Saves crash reports and switch logs. When off, nothing is saved and nothing is auto-copied to the clipboard.")
+    val exportLogsTitle get() = tr("汇出日志", "Export logs")
+    val exportLogsDesc get() = tr("把崩溃记录和切换日志复制到剪贴板", "Copies the crash report and switch logs to the clipboard")
+    val exportLogsButton get() = tr("汇出", "Export")
+    val exportLogsDone get() = tr("日志已复制到剪贴板", "Logs copied to the clipboard")
+    val exportLogsEmpty get() = tr("没有可汇出的日志", "No logs to export")
 }
