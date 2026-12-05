@@ -109,7 +109,25 @@ class UsbMonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(1, NotificationHelper.watchNotification(this))
+        // v0.1.0 教训：watchNotification 里的小图标一旦解析失败，
+        // startForeground 直接抛、服务连带整个 App 一启动就崩。
+        // 这里兜底两次：先正常通知，失败换系统图标的最简通知，
+        // 再失败也只记日志，绝不让 startForeground 崩掉进程。
+        try {
+            startForeground(1, NotificationHelper.watchNotification(this))
+        } catch (e: Exception) {
+            try {
+                NotificationHelper.createChannel(this)
+                val fallback = androidx.core.app.NotificationCompat.Builder(this, "sentry_watch")
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle("USB哨兵正在看守接口")
+                    .setOngoing(true)
+                    .build()
+                startForeground(1, fallback)
+            } catch (_: Exception) {
+                android.util.Log.e("UsbMonitorService", "startForeground failed: $e")
+            }
+        }
         return START_STICKY
     }
 

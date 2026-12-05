@@ -48,7 +48,7 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_sentry)
             .setContentTitle(Strings.watchingNotification)
             .setContentText(Strings.statusNotConnectedBody)
             .setContentIntent(pi)
@@ -90,7 +90,7 @@ object NotificationHelper {
         createChannel(context)
         val text = lines.joinToString("\n")
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_sentry)
             .setContentTitle(if (suspicious) Strings.pluggedSuspiciousTitle else title)
             .setContentText(lines.firstOrNull() ?: Strings.pluggedHint)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -112,7 +112,7 @@ object NotificationHelper {
         if (!canNotify(context)) return
         createChannel(context)
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_sentry)
             .setContentTitle(Strings.switchFailedShort)
             .setContentText(Strings.switchFailed)
             .setContentIntent(openAppIntent(context))

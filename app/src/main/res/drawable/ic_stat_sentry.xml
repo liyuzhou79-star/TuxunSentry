@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通知小图标：白色扁平矢量盾牌 + 镂空对勾，24dp 视口。
+     通知小图标只能用扁平 drawable，不能用 R.mipmap.ic_launcher：
+     后者在 API 26+ 解析到 adaptive-icon XML，会导致通知一建就崩。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,2 L19,4.5 V11 C19,16.5 16,19.8 12,21.5 C8,19.8 5,16.5 5,11 V4.5 Z M10.8,15.5 L7.5,12.2 L8.9,10.8 L10.8,12.7 L15.3,8.2 L16.7,9.6 Z" />
+</vector>
