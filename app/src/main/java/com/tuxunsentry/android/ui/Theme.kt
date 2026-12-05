@@ -6,15 +6,19 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.expressiveLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-// 真正的 M3 Expressive（material3 1.5.0，BOM 2026.11.01）：
-// 浅色走 expressiveLightColorScheme；注意 1.5.0 里没有
-// expressiveDarkColorScheme()，深色继续用 darkColorScheme()。
-private val LightColors = expressiveLightColorScheme(
+// 真正的 M3 Expressive（material3 1.5.0，BOM 2026.11.01）。
+// 注意：expressiveLightColorScheme() 不带任何参数（CI 47535410263
+// 实测：传 primary 就报 "No parameter with name 'primary' found"），
+// 它只是 MaterialExpressiveTheme 的默认浅色盘；品牌色（青色）继续
+// 用 lightColorScheme() 传，MaterialExpressiveTheme 接受任意
+// ColorScheme。1.5.0 里也没有 expressiveDarkColorScheme()，
+// 深色继续用 darkColorScheme()。
+private val LightColors = lightColorScheme(
     primary = Color(0xFF00696D),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFF6FF7F8),
