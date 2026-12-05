@@ -175,5 +175,8 @@ object Strings {
     val permUsbDesc get() = tr("读 USB 设备和 OTG 外设；权限按设备给，插上时点允许", "Reads USB devices and OTG peripherals; permission is granted per device when you plug it in")
     val permStorage get() = tr("存储 / 全部文件访问", "Storage / All files access")
     val permStorageDesc get() = tr("接 U 盘后扫存储、读容量和文件列表；只扫接上的外置存储", "Scans a plugged-in flash drive for capacity and file list; only the attached external drive")
+    val permBattery get() = tr("忽略电池优化", "Ignore battery optimization")
+    val permBatteryDesc get() = tr("看守服务不被系统杀掉，插线才能一直有人盯着", "Keeps the watcher service alive so the port is always guarded")
+    val onboardingOpenAll get() = tr("全部去开启", "Enable them all")
     val permReady get() = tr("就绪", "Ready")
 }

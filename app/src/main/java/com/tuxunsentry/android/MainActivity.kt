@@ -124,6 +124,9 @@ class MainActivity : ComponentActivity() {
                         onOpenStorageSettings = {
                             openAllFilesAccessSettings()
                         },
+                        onOpenBatterySettings = {
+                            openBatteryOptimizationSettings(this)
+                        },
                     )
                 }
             }
@@ -147,6 +150,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+}
+
+private fun isIgnoringBatteryOptimizations(context: android.content.Context): Boolean {
+    val pm = context.getSystemService(android.content.Context.POWER_SERVICE)
+        as android.os.PowerManager
+    return pm.isIgnoringBatteryOptimizations(context.packageName)
+}
+
+private fun openBatteryOptimizationSettings(context: android.content.Context) {
+    try {
+        context.startActivity(
+            Intent(
+                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:${context.packageName}"),
+            ),
+        )
+    } catch (_: Exception) {
+        context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+    }
 }
 
 /** 首启权限页：一次要齐五项，逐项写清用途，没开的逐项带去开。 */
@@ -236,9 +258,19 @@ private fun OnboardingGate(
                     activity.startActivity(Intent(Settings.ACTION_SETTINGS))
                 }
             },
+        com.tuxunsentry.android.ui.OnboardingItem(
+            title = Strings.permBattery,
+            desc = Strings.permBatteryDesc,
+            isOn = isIgnoringBatteryOptimizations(context),
+            onOpen = { openBatteryOptimizationSettings(context) },
         ),
     )
-    com.tuxunsentry.android.ui.OnboardingScreen(items = items, onEnter = onEnter)
+    com.tuxunsentry.android.ui.OnboardingScreen(
+        items = items,
+        onEnter = onEnter,
+        // 全部去开启：打开第一个没开的权限，回来自动开下一个没开的。
+        onOpenAll = { items.firstOrNull { !it.isOn }?.onOpen?.invoke() },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -251,6 +283,7 @@ private fun SentryApp(
     onOpenNotifySettings: () -> Unit,
     onOpenUsbSettings: () -> Unit,
     onOpenStorageSettings: () -> Unit,
+    onOpenBatterySettings: () -> Unit,
 ) {
     var tab by remember { mutableIntStateOf(0) }
     val detection by SentryState.detection.collectAsState()
@@ -372,6 +405,8 @@ private fun SentryApp(
                     switchLog = readSwitchLog(context),
                     crashLog = remember { CrashHandler.readLastCrash(context) },
                     onCopyCrashLog = { CrashHandler.copyLastCrashToClipboard(context) },
+                    batteryOn = isIgnoringBatteryOptimizations(context),
+                    onOpenBatterySettings = { openBatteryOptimizationSettings(context) },
                     onOpenOverlaySettings = onOpenOverlaySettings,
                     onOpenA11ySettings = onOpenA11ySettings,
                     onOpenNotifySettings = onOpenNotifySettings,

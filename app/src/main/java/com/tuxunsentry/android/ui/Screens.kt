@@ -229,6 +229,7 @@ data class OnboardingItem(
 fun OnboardingScreen(
     items: List<OnboardingItem>,
     onEnter: () -> Unit,
+    onOpenAll: (() -> Unit)? = null,
 ) {
     val remaining = items.count { !it.isOn }
     LazyColumn(
@@ -292,6 +293,17 @@ fun OnboardingScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+        // 全部去开启：点一下打开第一个没开的权限，回来再点开下一个。
+        if (remaining > 0 && onOpenAll != null) {
+            item {
+                OutlinedButton(
+                    onClick = onOpenAll,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(Strings.onboardingOpenAll)
+                }
             }
         }
         item {
@@ -753,6 +765,8 @@ fun SettingsScreen(
     switchLog: String,
     crashLog: String? = null,
     onCopyCrashLog: () -> Unit = {},
+    batteryOn: Boolean = false,
+    onOpenBatterySettings: () -> Unit = {},
     onOpenOverlaySettings: () -> Unit,
     onOpenA11ySettings: () -> Unit,
     onOpenNotifySettings: () -> Unit,
@@ -842,6 +856,12 @@ fun SettingsScreen(
                         desc = Strings.permStorageDesc,
                         on = storageOn,
                         onClick = onOpenStorageSettings,
+                    )
+                    PermissionRow(
+                        title = Strings.permBattery,
+                        desc = Strings.permBatteryDesc,
+                        on = batteryOn,
+                        onClick = onOpenBatterySettings,
                     )
                 }
             }
