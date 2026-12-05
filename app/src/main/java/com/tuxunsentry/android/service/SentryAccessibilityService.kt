@@ -9,7 +9,6 @@ import android.os.Build
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import java.io.File
 
 /**
  * 只干一件事：用户点了「拒绝」后，在系统 USB 设置页里找到
@@ -116,13 +115,9 @@ class SentryAccessibilityService : AccessibilityService() {
     }
 
     private fun log(line: String) {
-        try {
-            val file = File(filesDir, "switch_log.txt")
-            val old = if (file.exists()) file.readText() else ""
-            val lines = (old.lines() + "${System.currentTimeMillis()} $line")
-                .takeLast(50)
-            file.writeText(lines.joinToString("\n"))
-        } catch (_: Exception) {
+        // 「储存日志」关掉就不写；和 Shizuku 通道共用同一份 SwitchLog。
+        if (runCatching { SentryState.settingsStore.load().storeLogs }.getOrDefault(true)) {
+            com.tuxunsentry.android.logic.SwitchLog.append(this, line)
         }
     }
 

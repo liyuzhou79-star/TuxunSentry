@@ -102,6 +102,10 @@ dependencies {
     // 显式依赖协程（原来只靠 lifecycle 间接带入；存储扫描的裸 Thread
     // 在后面改成协程作用域）。1.11.0 是 2026-12-05 当天最新稳定版。
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    // Shizuku 辅通道（只做检测 + 切回仅充电的 shell 命令，不强制）：
+    // api/provider 13.1.5 是 2026-12-05 当天 Maven Central 最新稳定版。
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("org.json:json:20260719")
 
     debugImplementation("androidx.compose.ui:ui-tooling")

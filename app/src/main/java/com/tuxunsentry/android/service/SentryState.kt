@@ -15,9 +15,13 @@ import com.tuxunsentry.android.model.RecordResult
 import com.tuxunsentry.android.model.UsbEventRecord
 import com.tuxunsentry.android.model.UsbMode
 import com.tuxunsentry.android.model.Verdict
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * 全局状态：检测结论、充电信息、待确认弹窗、记录。
@@ -304,14 +308,18 @@ object SentryState {
      * getExternalFilesDirs() 里找（非主存储的那条），再截出卷根。
      * 没开「全部文件访问」就直接报 Unavailable，不偷偷用别的办法读。
      */
+    // 存储扫描跑在 IO 协程里（v0.1.2：原来是裸 Thread，改成
+    // 显式依赖 kotlinx-coroutines 的作用域）。
+    private val scanScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
     fun scanStorage(context: Context) {
         _storageScan.value = StorageScanState.Scanning
-        Thread {
+        scanScope.launch {
             val result = runCatching { doScanStorage(context) }.getOrElse {
                 StorageScanState.Unavailable(Strings.storageNoAccess)
             }
             _storageScan.value = result
-        }.start()
+        }
     }
 
     private fun doScanStorage(context: Context): StorageScanState {
