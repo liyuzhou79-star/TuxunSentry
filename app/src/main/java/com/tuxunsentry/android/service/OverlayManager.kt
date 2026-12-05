@@ -83,7 +83,7 @@ object OverlayManager {
                 setViewTreeLifecycleOwner(overlayOwner)
                 setViewTreeSavedStateRegistryOwner(overlayOwner)
                 setContent {
-                    TuxunSentryTheme {
+                    TuxunSentryTheme(settings = SentryState.settingsStore.load()) {
                         Box(
                             modifier = Modifier.fillMaxSize().padding(24.dp),
                             contentAlignment = androidx.compose.ui.Alignment.Center,

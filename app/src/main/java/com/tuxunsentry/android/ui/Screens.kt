@@ -437,8 +437,7 @@ fun OnboardingScreen(
                     ) {
                         Text(
                             text = item.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
@@ -760,8 +759,7 @@ fun StorageCard(scan: SentryState.StorageScanState) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = Strings.storageTitle,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
             )
             Text(
                 text = Strings.storageOnlyExternal,
@@ -792,8 +790,7 @@ fun StorageCard(scan: SentryState.StorageScanState) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = Strings.storageFiles,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleSmallEmphasized,
                     )
                     if (r.entries.isEmpty()) {
                         Text(text = Strings.logEmpty, style = MaterialTheme.typography.bodyMedium)
@@ -907,8 +904,7 @@ fun RecordsScreen(
                             ) {
                                 Text(
                                     text = record.deviceName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMediumEmphasized,
                                 )
                                 Text(
                                     text = resultText(record.result),
@@ -959,7 +955,7 @@ fun RecordsScreen(
                     Text("${Strings.resultAllowed} / ${Strings.resultDenied}：${resultText(sel.result)}")
                     if (sel.detailLines.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(Strings.detailTitle, fontWeight = FontWeight.Bold)
+                        Text(Strings.detailTitle, style = MaterialTheme.typography.titleSmallEmphasized)
                         for ((k, v) in sel.detailLines) {
                             Text("$k：$v")
                         }
@@ -1178,8 +1174,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
                             text = "${Strings.versionLabel} ${BuildConfig.VERSION_NAME}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -1194,8 +1189,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = Strings.crashTitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMediumEmphasized,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(
