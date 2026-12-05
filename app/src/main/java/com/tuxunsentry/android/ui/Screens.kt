@@ -1,6 +1,6 @@
-package com.tuxunsentry.android.ui
-
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+package com.tuxunsentry.android.ui
 
 // 排版照 InstallerX Revived 三张截图：淡紫底、大标题、分组白卡、
 // 悬浮胶囊导航栏。只学排版和风格，文案和内容全是 USB哨兵自己的。
@@ -581,7 +581,6 @@ fun HomeScreen(
                         )
                         TextButton(
                             onClick = onCrashNoticeDismiss,
-                            shapes = ButtonDefaults.shapes(),
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(Strings.crashNoticeDismiss)
