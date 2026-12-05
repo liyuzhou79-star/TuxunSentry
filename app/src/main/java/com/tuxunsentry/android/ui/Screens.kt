@@ -880,7 +880,7 @@ fun SettingsScreen(
                         Icon(imageVector = Icons.Filled.Info, contentDescription = null)
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
-                            text = "${Strings.versionLabel} 0.1.0",
+                            text = "${Strings.versionLabel} ${com.tuxunsentry.android.BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
