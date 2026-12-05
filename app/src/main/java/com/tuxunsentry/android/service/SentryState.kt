@@ -95,6 +95,13 @@ object SentryState {
         override fun putStringSet(key: String, value: Set<String>) {
             sp.edit().putStringSet(key, value).apply()
         }
+
+        override fun getString(key: String, default: String): String =
+            sp.getString(key, default) ?: default
+
+        override fun putString(key: String, value: String) {
+            sp.edit().putString(key, value).apply()
+        }
     }
 
     private var lastMode: UsbMode = UsbMode.DISCONNECTED
