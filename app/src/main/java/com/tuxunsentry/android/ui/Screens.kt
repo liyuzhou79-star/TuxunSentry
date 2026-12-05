@@ -2,7 +2,7 @@
 
 package com.tuxunsentry.android.ui
 
-// 排版照 InstallerX Revived 三张截图：淡紫底、大标题、分组白卡、
+// 排版照 InstallerX Revived 三张截图：淡紫底、大标题、分组分组卡、
 // 悬浮胶囊导航栏。只学排版和风格，文案和内容全是 USB哨兵自己的。
 
 import androidx.compose.foundation.background
@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -68,7 +69,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tuxunsentry.android.BuildConfig
 import com.tuxunsentry.android.logic.SentrySettings
@@ -91,7 +91,7 @@ private fun formatFullTime(millis: Long): String =
 
 // ---------------------------------------------------------------- 共用件
 // 全页统一：页边距 24dp；大标题 headlineLargeEmphasized 左对齐；
-// 分组小标题 titleSmall 紫灰色；每行一块独立白卡 20dp 圆角、8dp 间距。
+// 分组小标题 titleSmall 紫灰色；每行一块独立分组卡 20dp 圆角、8dp 间距。
 
 @Composable
 fun PageTitle(text: String) {
@@ -113,7 +113,7 @@ fun SectionLabel(text: String) {
     )
 }
 
-/** 一行白卡：左图标＋标题＋副标题，右边是开关或右箭头或自定义尾部。 */
+/** 一行分组卡：左图标＋标题＋副标题，右边是开关或右箭头或自定义尾部。 */
 @Composable
 fun RowCard(
     icon: ImageVector,
@@ -134,7 +134,7 @@ fun RowCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -147,7 +147,7 @@ fun RowCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
@@ -203,7 +203,7 @@ fun NavRowCard(
     )
 }
 
-/** 装置资讯里的一行白卡：标题＋值（值可换两行）。 */
+/** 装置资讯里的一行分组卡：标题＋值（值可换两行）。 */
 @Composable
 fun InfoRowCard(title: String, value: String) {
     Card(
@@ -213,10 +213,10 @@ fun InfoRowCard(title: String, value: String) {
         ),
         shape = MaterialTheme.shapes.large,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -238,8 +238,7 @@ private fun DetailRow(label: String, value: String, color: Color) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium, color = color)
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.bodyMediumEmphasized,
             color = color,
         )
     }
@@ -380,7 +379,7 @@ fun ConfirmCard(
 }
 
 // ---------------------------------------------------------------- 首启权限页
-// 大标题＋副文案＋每项一白卡（标题＋状态字＋副文案＋未开时去开启按钮）
+// 大标题＋副文案＋每项一分组卡（标题＋状态字＋副文案＋未开时去开启按钮）
 // ＋「全部去开启」＋进入按钮。
 
 data class OnboardingItem(
@@ -398,8 +397,8 @@ fun OnboardingScreen(
 ) {
     val remaining = items.count { !it.isOn }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Icon(
@@ -409,14 +408,20 @@ fun OnboardingScreen(
                 modifier = Modifier.size(48.dp).padding(top = 24.dp),
             )
         }
+        item { Spacer(modifier = Modifier.height(4.dp)) }
         item {
             Text(
                 text = Strings.onboardingTitle,
                 style = MaterialTheme.typography.headlineLargeEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
         item {
-            Text(text = Strings.onboardingBody, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = Strings.onboardingBody,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(modifier = Modifier.height(8.dp))
         }
         items(items) { item ->
@@ -445,7 +450,11 @@ fun OnboardingScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = item.desc, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = item.desc,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     if (!item.isOn) {
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedButton(
@@ -502,7 +511,7 @@ fun OnboardingScreen(
 
 // ---------------------------------------------------------------- 主页
 // 照截图重画：大标题「主页」＋紫色渐变大状态卡＋两个并排数字卡
-// （今天插了几次／今天拒绝几次）＋「装置资讯」分组白卡＋外置存储卡。
+// （今天插了几次／今天拒绝几次）＋「装置资讯」分组分组卡＋外置存储卡。
 
 @Composable
 fun HomeScreen(
@@ -534,7 +543,10 @@ fun HomeScreen(
         detection.mode == UsbMode.DISCONNECTED -> Strings.statusNotConnectedBody
         else -> Strings.modeName(detection.mode)
     }
-    // 状态卡渐变：安全／未连接走紫色调色盘，可疑走红、警告走黄。
+    // 状态卡渐变：安全／未连接走紫色调色盘；可疑／警告画实色容器，
+    // 不拿同色起止假装渐变。
+    val useGradient = detection.verdict != Verdict.SUSPICIOUS &&
+        detection.verdict != Verdict.WARNING
     val (gradFrom, gradTo) = when (detection.verdict) {
         Verdict.SUSPICIOUS -> MaterialTheme.colorScheme.errorContainer to
             MaterialTheme.colorScheme.errorContainer
@@ -545,11 +557,10 @@ fun HomeScreen(
     val statusOnColor = when (detection.verdict) {
         Verdict.SUSPICIOUS -> MaterialTheme.colorScheme.onErrorContainer
         Verdict.WARNING -> MaterialTheme.colorScheme.onTertiaryContainer
-        else -> if (dark) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onPrimaryContainer
     }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { PageTitle(Strings.homeTitle) }
@@ -594,9 +605,18 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(listOf(gradFrom, gradTo)),
-                        MaterialTheme.shapes.extraLarge,
+                    .then(
+                        if (useGradient) {
+                            Modifier.background(
+                                Brush.linearGradient(listOf(gradFrom, gradTo)),
+                                MaterialTheme.shapes.extraLarge,
+                            )
+                        } else {
+                            Modifier.background(
+                                gradFrom,
+                                MaterialTheme.shapes.extraLarge,
+                            )
+                        },
                     )
                     .padding(20.dp),
             ) {
@@ -647,8 +667,8 @@ fun HomeScreen(
                             onClick = onGoConfirm,
                             shapes = ButtonDefaults.shapes(),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White,
-                                contentColor = MaterialTheme.colorScheme.primary,
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             ),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -742,7 +762,7 @@ private fun StatCard(
 }
 
 // ---------------------------------------------------------------- 外置存储卡
-// 容量、文件系统、文件列表预览，白卡样式。
+// 容量、文件系统、文件列表预览，分组卡样式。
 
 @Composable
 fun StorageCard(scan: SentryState.StorageScanState) {
@@ -832,7 +852,7 @@ fun StorageCard(scan: SentryState.StorageScanState) {
 }
 
 // ---------------------------------------------------------------- 记录页
-// 大标题「记录」＋右上清空；每条一白卡，可疑整卡红底；点开详情弹窗。
+// 大标题「记录」＋右上清空；每条一分组卡，可疑整卡红底；点开详情弹窗。
 
 @Composable
 fun RecordsScreen(
@@ -841,7 +861,7 @@ fun RecordsScreen(
 ) {
     var showClear by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<UsbEventRecord?>(null) }
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+    Column(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -871,13 +891,20 @@ fun RecordsScreen(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(text = Strings.logEmpty, style = MaterialTheme.typography.titleMedium)
-                Text(text = Strings.logEmptyBody, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = Strings.logEmpty,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+                Text(
+                    text = Strings.logEmptyBody,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(records, key = { it.id }) { record ->
                     val suspicious = record.suspicious
@@ -947,14 +974,26 @@ fun RecordsScreen(
             title = { Text(sel.deviceName, style = MaterialTheme.typography.titleLargeEmphasized) },
             text = {
                 Column {
-                    Text("${Strings.timeLabel}：${formatFullTime(sel.timeMillis)}")
-                    Text("${Strings.modeLabel}：${sel.modeLabel}")
-                    Text("${Strings.resultAllowed} / ${Strings.resultDenied}：${resultText(sel.result)}")
+                    Text(
+                        text = "${Strings.timeLabel}：${formatFullTime(sel.timeMillis)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = "${Strings.modeLabel}：${sel.modeLabel}",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = "${Strings.resultAllowed} / ${Strings.resultDenied}：${resultText(sel.result)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                     if (sel.detailLines.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(Strings.detailTitle, style = MaterialTheme.typography.titleSmallEmphasized)
                         for ((k, v) in sel.detailLines) {
-                            Text("$k：$v")
+                            Text(
+                                text = "$k：$v",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                         }
                     }
                 }
@@ -1006,8 +1045,8 @@ fun SettingsScreen(
     var showCrash by remember { mutableStateOf(false) }
     var crashCopied by remember { mutableStateOf(false) }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { PageTitle(Strings.settingsTitle) }
         item { SectionLabel(Strings.personalSection) }
@@ -1249,8 +1288,8 @@ fun ThemeSettingsScreen(
     onBack: () -> Unit,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Row(
@@ -1291,13 +1330,13 @@ fun ThemeSettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = Strings.themeStyleM3,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                         Text(
@@ -1390,7 +1429,7 @@ fun ThemeSettingsScreen(
         }
         item {
             SwitchRowCard(
-                icon = Icons.Filled.WaterDrop,
+                icon = Icons.Filled.Palette,
                 title = Strings.themeDynamic,
                 subtitle = Strings.themeDynamicDesc,
                 checked = settings.dynamicColor,
@@ -1416,8 +1455,8 @@ fun AboutScreen(
 ) {
     var showLicense by remember { mutableStateOf(false) }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             if (onBack != null) {
