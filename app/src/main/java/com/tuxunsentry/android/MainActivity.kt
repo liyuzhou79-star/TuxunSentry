@@ -14,29 +14,27 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -48,7 +46,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -411,8 +408,28 @@ private fun SentryApp(
     }
 
     val showNav = !showAbout && !showTheme
+    val page = when {
+        showAbout -> 3
+        showTheme -> 4
+        else -> tab
+    }
+    val motionScheme = MaterialTheme.motionScheme
     Box(modifier = Modifier.fillMaxSize()) {
-        when {
+        AnimatedContent(
+            targetState = page,
+            transitionSpec = {
+                (fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) +
+                    slideInVertically(
+                        animationSpec = motionScheme.defaultSpatialSpec(),
+                    ) { it / 8 }) togetherWith
+                    (fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
+                        slideOutVertically(
+                            animationSpec = motionScheme.fastSpatialSpec(),
+                        ) { -it / 8 })
+            },
+            label = "pageSwitch",
+        ) {
+            when {
             showAbout -> AboutScreen(
                 storeLogs = settings.storeLogs,
                 onStoreLogsChange = {
@@ -521,6 +538,7 @@ private fun SentryApp(
                 onOpenUsbSettings = onOpenUsbSettings,
                 onOpenStorageSettings = onOpenStorageSettings,
             )
+            }
         }
         // 底部导航：唯一底栏就是悬浮胶囊栏。
         if (showNav) {
@@ -551,7 +569,7 @@ private fun SentryApp(
     }
 }
 
-/** 底部悬浮胶囊导航栏：白底圆角 36dp，离边 16dp，选中项淡紫胶囊底。 */
+/** 底部悬浮胶囊导航栏：M3E ButtonGroup 三项单选，装进悬浮胶囊容器。 */
 @Composable
 private fun FloatingNavBar(
     tab: Int,
@@ -575,69 +593,37 @@ private fun FloatingNavBar(
                     MaterialTheme.colorScheme.surfaceContainer
                 },
             ),
-            shape = RoundedCornerShape(36.dp),
+            shape = MaterialTheme.shapes.extraExtraLarge,
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+            ButtonGroup(
+                overflowIndicator = {},
+                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FloatingNavItem(
-                    selected = tab == 0,
-                    icon = Icons.Filled.Home,
+                toggleableItem(
+                    checked = tab == 0,
                     label = Strings.home,
-                    onClick = { onTab(0) },
+                    onCheckedChange = { if (it) onTab(0) },
+                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                    weight = 1f,
                 )
-                FloatingNavItem(
-                    selected = tab == 1,
-                    icon = Icons.Filled.History,
+                toggleableItem(
+                    checked = tab == 1,
                     label = Strings.records,
-                    onClick = { onTab(1) },
+                    onCheckedChange = { if (it) onTab(1) },
+                    icon = { Icon(Icons.Filled.History, contentDescription = null) },
+                    weight = 1f,
                 )
-                FloatingNavItem(
-                    selected = tab == 2,
-                    icon = Icons.Filled.Settings,
+                toggleableItem(
+                    checked = tab == 2,
                     label = Strings.settings,
-                    onClick = { onTab(2) },
+                    onCheckedChange = { if (it) onTab(2) },
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    weight = 1f,
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun FloatingNavItem(
-    selected: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit,
-) {
-    val pillColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer
-        else Color.Transparent,
-        label = "navPill",
-    )
-    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-    else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .background(pillColor, RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(24.dp),
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = contentColor,
-        )
     }
 }
 

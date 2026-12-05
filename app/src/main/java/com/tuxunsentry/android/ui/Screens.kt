@@ -1,5 +1,7 @@
 package com.tuxunsentry.android.ui
 
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 // 排版照 InstallerX Revived 三张截图：淡紫底、大标题、分组白卡、
 // 悬浮胶囊导航栏。只学排版和风格，文案和内容全是 USB哨兵自己的。
 
@@ -20,12 +22,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BlurOn
-import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Code
@@ -47,8 +47,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -130,7 +131,7 @@ fun RowCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Row(
             modifier = Modifier
@@ -212,7 +213,7 @@ fun InfoRowCard(title: String, value: String) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Text(
@@ -344,7 +345,7 @@ fun ConfirmCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    LoadingIndicator(modifier = Modifier.size(24.dp))
                     Spacer(modifier = Modifier.size(12.dp))
                     Text(
                         text = Strings.switchingBack,
@@ -360,6 +361,7 @@ fun ConfirmCard(
                     OutlinedButton(
                         onClick = onDeny,
                         modifier = Modifier.weight(1f),
+                        shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error,
                         ),
@@ -369,6 +371,7 @@ fun ConfirmCard(
                     Button(
                         onClick = onAllow,
                         modifier = Modifier.weight(1f),
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(if (isOtg) Strings.allowOtgButton else Strings.allowButton)
                     }
@@ -424,7 +427,7 @@ fun OnboardingScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ),
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.large,
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -441,14 +444,17 @@ fun OnboardingScreen(
                         Text(
                             text = if (item.isOn) Strings.permOn else Strings.permOff,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (item.isOn) Color(0xFF1B7A3D) else MaterialTheme.colorScheme.error,
+                            color = if (item.isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(text = item.desc, style = MaterialTheme.typography.bodyMedium)
                     if (!item.isOn) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedButton(onClick = item.onOpen) {
+                        OutlinedButton(
+                            onClick = item.onOpen,
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
                             Text(Strings.tapToOpenSettings)
                         }
                     }
@@ -466,20 +472,31 @@ fun OnboardingScreen(
         }
         if (remaining > 0 && onOpenAll != null) {
             item {
-                OutlinedButton(
-                    onClick = onOpenAll,
+                ButtonGroup(
+                    overflowIndicator = {},
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(Strings.onboardingOpenAll)
+                    clickableItem(
+                        onClick = onOpenAll,
+                        label = Strings.onboardingOpenAll,
+                        weight = 1f,
+                    )
+                    clickableItem(
+                        onClick = onEnter,
+                        label = Strings.onboardingEnter,
+                        weight = 1f,
+                    )
                 }
             }
-        }
-        item {
-            Button(
-                onClick = onEnter,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(Strings.onboardingEnter)
+        } else {
+            item {
+                Button(
+                    onClick = onEnter,
+                    modifier = Modifier.fillMaxWidth(),
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Text(Strings.onboardingEnter)
+                }
             }
         }
         item { Spacer(modifier = Modifier.height(104.dp)) }
@@ -546,7 +563,7 @@ fun HomeScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                     ),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = MaterialTheme.shapes.large,
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -565,7 +582,11 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = onCrashNoticeDismiss) {
+                        TextButton(
+                            onClick = onCrashNoticeDismiss,
+                            shapes = ButtonDefaults.shapes(),
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
                             Text(Strings.crashNoticeDismiss)
                         }
                     }
@@ -579,7 +600,7 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .background(
                         Brush.linearGradient(listOf(gradFrom, gradTo)),
-                        RoundedCornerShape(28.dp),
+                        MaterialTheme.shapes.extraLarge,
                     )
                     .padding(20.dp),
             ) {
@@ -628,6 +649,7 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
                             onClick = onGoConfirm,
+                            shapes = ButtonDefaults.shapes(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color.White,
                                 contentColor = MaterialTheme.colorScheme.primary,
@@ -702,7 +724,7 @@ private fun StatCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
@@ -733,7 +755,7 @@ fun StorageCard(scan: SentryState.StorageScanState) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -750,7 +772,7 @@ fun StorageCard(scan: SentryState.StorageScanState) {
             when (scan) {
                 SentryState.StorageScanState.Scanning -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        LoadingIndicator(modifier = Modifier.size(24.dp))
                         Spacer(modifier = Modifier.size(12.dp))
                         Text(text = Strings.storageScanning, style = MaterialTheme.typography.bodyMedium)
                     }
@@ -818,7 +840,6 @@ fun StorageCard(scan: SentryState.StorageScanState) {
 // ---------------------------------------------------------------- 记录页
 // 大标题「记录」＋右上清空；每条一白卡，可疑整卡红底；点开详情弹窗。
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordsScreen(
     records: List<UsbEventRecord>,
@@ -835,6 +856,7 @@ fun RecordsScreen(
             PageTitle(Strings.records)
             TextButton(
                 onClick = { showClear = true },
+                shapes = ButtonDefaults.shapes(),
                 enabled = records.isNotEmpty(),
             ) {
                 Icon(imageVector = Icons.Filled.Delete, contentDescription = null)
@@ -874,7 +896,7 @@ fun RecordsScreen(
                                 MaterialTheme.colorScheme.surfaceContainerLow
                             },
                         ),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = MaterialTheme.shapes.large,
                         onClick = { selected = record },
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -894,7 +916,7 @@ fun RecordsScreen(
                                     color = when (record.result) {
                                         RecordResult.DENIED, RecordResult.SUSPICIOUS ->
                                             MaterialTheme.colorScheme.error
-                                        RecordResult.ALLOWED -> Color(0xFF1B7A3D)
+                                        RecordResult.ALLOWED -> MaterialTheme.colorScheme.primary
                                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                                     },
                                 )
@@ -913,13 +935,14 @@ fun RecordsScreen(
     if (showClear) {
         AlertDialog(
             onDismissRequest = { showClear = false },
-            title = { Text(Strings.clearLogTitle) },
+            shape = MaterialTheme.shapes.extraLarge,
+            title = { Text(Strings.clearLogTitle, style = MaterialTheme.typography.titleLargeEmphasized) },
             text = { Text(Strings.clearLogText) },
             confirmButton = {
-                TextButton(onClick = { showClear = false; onClear() }) { Text(Strings.confirm) }
+                TextButton(onClick = { showClear = false; onClear() }, shapes = ButtonDefaults.shapes()) { Text(Strings.confirm) }
             },
             dismissButton = {
-                TextButton(onClick = { showClear = false }) { Text(Strings.cancel) }
+                TextButton(onClick = { showClear = false }, shapes = ButtonDefaults.shapes()) { Text(Strings.cancel) }
             },
         )
     }
@@ -927,7 +950,8 @@ fun RecordsScreen(
     if (sel != null) {
         AlertDialog(
             onDismissRequest = { selected = null },
-            title = { Text(sel.deviceName) },
+            shape = MaterialTheme.shapes.extraLarge,
+            title = { Text(sel.deviceName, style = MaterialTheme.typography.titleLargeEmphasized) },
             text = {
                 Column {
                     Text("${Strings.timeLabel}：${formatFullTime(sel.timeMillis)}")
@@ -943,7 +967,7 @@ fun RecordsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { selected = null }) { Text(Strings.close) }
+                TextButton(onClick = { selected = null }, shapes = ButtonDefaults.shapes()) { Text(Strings.close) }
             },
         )
     }
@@ -1047,7 +1071,7 @@ fun SettingsScreen(
                 subtitle = Strings.permOverlayDesc,
                 onClick = onOpenOverlaySettings,
                 trailing = {
-                    TextButton(onClick = onOpenOverlaySettings) {
+                    TextButton(onClick = onOpenOverlaySettings, shapes = ButtonDefaults.shapes()) {
                         Text(if (overlayOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
@@ -1060,7 +1084,7 @@ fun SettingsScreen(
                 subtitle = Strings.permA11yDesc,
                 onClick = onOpenA11ySettings,
                 trailing = {
-                    TextButton(onClick = onOpenA11ySettings) {
+                    TextButton(onClick = onOpenA11ySettings, shapes = ButtonDefaults.shapes()) {
                         Text(if (a11yOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
@@ -1073,7 +1097,7 @@ fun SettingsScreen(
                 subtitle = Strings.permNotifyDesc,
                 onClick = onOpenNotifySettings,
                 trailing = {
-                    TextButton(onClick = onOpenNotifySettings) {
+                    TextButton(onClick = onOpenNotifySettings, shapes = ButtonDefaults.shapes()) {
                         Text(if (notifyOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
@@ -1086,7 +1110,7 @@ fun SettingsScreen(
                 subtitle = Strings.permUsbDesc,
                 onClick = onOpenUsbSettings,
                 trailing = {
-                    TextButton(onClick = onOpenUsbSettings) {
+                    TextButton(onClick = onOpenUsbSettings, shapes = ButtonDefaults.shapes()) {
                         Text(if (usbOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
@@ -1099,7 +1123,7 @@ fun SettingsScreen(
                 subtitle = Strings.permStorageDesc,
                 onClick = onOpenStorageSettings,
                 trailing = {
-                    TextButton(onClick = onOpenStorageSettings) {
+                    TextButton(onClick = onOpenStorageSettings, shapes = ButtonDefaults.shapes()) {
                         Text(if (storageOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
@@ -1112,7 +1136,7 @@ fun SettingsScreen(
                 subtitle = Strings.permBatteryDesc,
                 onClick = onOpenBatterySettings,
                 trailing = {
-                    TextButton(onClick = onOpenBatterySettings) {
+                    TextButton(onClick = onOpenBatterySettings, shapes = ButtonDefaults.shapes()) {
                         Text(if (batteryOn) Strings.permOn else Strings.tapToOpenSettings)
                     }
                 },
@@ -1125,7 +1149,7 @@ fun SettingsScreen(
                 subtitle = Strings.shizukuDesc,
                 onClick = if (shizukuActionEnabled) onShizukuAction else null,
                 trailing = {
-                    TextButton(onClick = onShizukuAction, enabled = shizukuActionEnabled) {
+                    TextButton(onClick = onShizukuAction, enabled = shizukuActionEnabled, shapes = ButtonDefaults.shapes()) {
                         Text(shizukuLabel)
                     }
                 },
@@ -1146,7 +1170,7 @@ fun SettingsScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ),
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.large,
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1176,6 +1200,7 @@ fun SettingsScreen(
                         )
                         TextButton(
                             onClick = { showCrash = true; crashCopied = false },
+                            shapes = ButtonDefaults.shapes(),
                             enabled = crashLog != null,
                         ) {
                             Text(if (crashLog != null) Strings.crashView else Strings.crashNone)
@@ -1197,7 +1222,8 @@ fun SettingsScreen(
     if (showCrash && crashLog != null) {
         AlertDialog(
             onDismissRequest = { showCrash = false },
-            title = { Text(Strings.crashTitle) },
+            shape = MaterialTheme.shapes.extraLarge,
+            title = { Text(Strings.crashTitle, style = MaterialTheme.typography.titleLargeEmphasized) },
             text = {
                 Column(
                     modifier = Modifier
@@ -1208,12 +1234,12 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { onCopyCrashLog(); crashCopied = true }) {
+                TextButton(onClick = { onCopyCrashLog(); crashCopied = true }, shapes = ButtonDefaults.shapes()) {
                     Text(if (crashCopied) Strings.crashCopied else Strings.crashCopy)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCrash = false }) { Text(Strings.close) }
+                TextButton(onClick = { showCrash = false }, shapes = ButtonDefaults.shapes()) { Text(Strings.close) }
             },
         )
     }
@@ -1231,7 +1257,6 @@ fun ThemeSettingsScreen(
     onSettingsChange: (SentrySettings) -> Unit,
     onBack: () -> Unit,
 ) {
-    val themeModes = listOf("system", "light", "dark")
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1270,7 +1295,7 @@ fun ThemeSettingsScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                 ),
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.large,
             ) {
                 Row(
                     modifier = Modifier
@@ -1304,23 +1329,31 @@ fun ThemeSettingsScreen(
                 onChange = { onSettingsChange(settings.copy(blur = it)) },
             )
         }
+        item { SectionLabel(Strings.themeModeTitle) }
         item {
-            RowCard(
-                icon = Icons.Filled.BrightnessMedium,
-                title = Strings.themeModeTitle,
-                subtitle = Strings.themeModeName(settings.themeMode),
-                onClick = {
-                    val next = themeModes[(themeModes.indexOf(settings.themeMode) + 1) % themeModes.size]
-                    onSettingsChange(settings.copy(themeMode = next))
-                },
-                trailing = {
-                    Icon(
-                        imageVector = Icons.Filled.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-            )
+            ButtonGroup(
+                overflowIndicator = {},
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                toggleableItem(
+                    checked = settings.themeMode == "system",
+                    label = Strings.themeModeSystem,
+                    onCheckedChange = { if (it) onSettingsChange(settings.copy(themeMode = "system")) },
+                    weight = 1f,
+                )
+                toggleableItem(
+                    checked = settings.themeMode == "light",
+                    label = Strings.themeModeLight,
+                    onCheckedChange = { if (it) onSettingsChange(settings.copy(themeMode = "light")) },
+                    weight = 1f,
+                )
+                toggleableItem(
+                    checked = settings.themeMode == "dark",
+                    label = Strings.themeModeDark,
+                    onCheckedChange = { if (it) onSettingsChange(settings.copy(themeMode = "dark")) },
+                    weight = 1f,
+                )
+            }
         }
         item {
             SwitchRowCard(
@@ -1331,23 +1364,31 @@ fun ThemeSettingsScreen(
                 onChange = { onSettingsChange(settings.copy(amoled = it)) },
             )
         }
+        item { SectionLabel(Strings.themePalette) }
         item {
-            RowCard(
-                icon = Icons.Filled.Palette,
-                title = Strings.themePalette,
-                subtitle = Strings.themePaletteName(settings.palette),
-                onClick = {
-                    val next = PALETTES[(PALETTES.indexOf(settings.palette) + 1) % PALETTES.size]
-                    onSettingsChange(settings.copy(palette = next))
-                },
-                trailing = {
-                    Icon(
-                        imageVector = Icons.Filled.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-            )
+            ButtonGroup(
+                overflowIndicator = {},
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                toggleableItem(
+                    checked = settings.palette == "tonal_spot",
+                    label = Strings.themePaletteTonalSpot,
+                    onCheckedChange = { if (it) onSettingsChange(settings.copy(palette = "tonal_spot")) },
+                    weight = 1f,
+                )
+                toggleableItem(
+                    checked = settings.palette == "vibrant",
+                    label = Strings.themePaletteVibrant,
+                    onCheckedChange = { if (it) onSettingsChange(settings.copy(palette = "vibrant")) },
+                    weight = 1f,
+                )
+                toggleableItem(
+                    checked = settings.palette == "expressive",
+                    label = Strings.themePaletteExpressive,
+                    onCheckedChange = { if (it) onSettingsChange(settings.copy(palette = "expressive")) },
+                    weight = 1f,
+                )
+            }
         }
         item {
             RowCard(
@@ -1420,7 +1461,7 @@ fun AboutScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ),
@@ -1434,7 +1475,7 @@ fun AboutScreen(
                             .size(64.dp)
                             .background(
                                 MaterialTheme.colorScheme.primaryContainer,
-                                RoundedCornerShape(16.dp),
+                                MaterialTheme.shapes.large,
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1508,10 +1549,11 @@ fun AboutScreen(
     if (showLicense) {
         AlertDialog(
             onDismissRequest = { showLicense = false },
-            title = { Text(Strings.aboutLicenseTitle) },
+            shape = MaterialTheme.shapes.extraLarge,
+            title = { Text(Strings.aboutLicenseTitle, style = MaterialTheme.typography.titleLargeEmphasized) },
             text = { Text(Strings.aboutLicenseText) },
             confirmButton = {
-                TextButton(onClick = { showLicense = false }) { Text(Strings.close) }
+                TextButton(onClick = { showLicense = false }, shapes = ButtonDefaults.shapes()) { Text(Strings.close) }
             },
         )
     }
