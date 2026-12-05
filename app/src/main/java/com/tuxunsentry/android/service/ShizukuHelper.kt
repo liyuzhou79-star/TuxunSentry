@@ -72,20 +72,34 @@ object ShizukuHelper {
     /**
      * 走 Shizuku shell 跑 `svc usb setFunctions`（不带参数 = 仅充电）。
      * 5 秒没跑完就当失败，调用方落回无障碍路线。
+     *
+     * 注意：`Shizuku.newProcess()` 在 api 13.1.5 里是 private
+     *（上游注明"planned to be removed from Shizuku API 14"），
+     * 所以直接走公开的 AIDL 接口：`Shizuku.getBinder()` 是 public，
+     * `moe.shizuku.server.IShizukuService.newProcess()` 返回
+     * `IRemoteProcess`，上面有 waitForTimeout/exitValue。
+     * `ShizukuRemoteProcess` 的构造器是包私有的，用不上也
+     * 不需要——直接调 IRemoteProcess 的方法即可。
      */
     fun switchToChargingOnly(): Boolean {
         return runCatching {
-            val process = Shizuku.newProcess(
+            val binder = Shizuku.getBinder() ?: return false
+            val service = moe.shizuku.server.IShizukuService.Stub
+                .asInterface(binder)
+            val remote = service.newProcess(
                 arrayOf("svc", "usb", "setFunctions"),
                 null,
                 null,
             ) ?: return false
-            val finished = process.waitFor(5, TimeUnit.SECONDS)
+            val finished = remote.waitForTimeout(
+                5,
+                TimeUnit.SECONDS.toString(),
+            )
             if (!finished) {
-                process.destroy()
+                remote.destroy()
                 return false
             }
-            process.exitValue() == 0
+            remote.exitValue() == 0
         }.getOrDefault(false)
     }
 }

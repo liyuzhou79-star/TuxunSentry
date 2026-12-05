@@ -13,6 +13,8 @@ data class SentrySettings(
     val rememberAllowedDevices: Boolean = true,
     val publicChargingReminder: Boolean = true,
     val autoSwitchOnLock: Boolean = true,
+    /** 储存日志：关掉后不再保存崩溃记录和切换日志，也不再自动复制到剪贴板。 */
+    val storeLogs: Boolean = true,
 )
 
 class SettingsStore(private val prefs: Prefs) {
@@ -22,6 +24,7 @@ class SettingsStore(private val prefs: Prefs) {
         rememberAllowedDevices = prefs.getBoolean(KEY_REMEMBER_ALLOWED, true),
         publicChargingReminder = prefs.getBoolean(KEY_PUBLIC_REMINDER, true),
         autoSwitchOnLock = prefs.getBoolean(KEY_AUTO_SWITCH_LOCK, true),
+        storeLogs = prefs.getBoolean(KEY_STORE_LOGS, true),
     )
 
     fun save(settings: SentrySettings) {
@@ -29,6 +32,7 @@ class SettingsStore(private val prefs: Prefs) {
         prefs.putBoolean(KEY_REMEMBER_ALLOWED, settings.rememberAllowedDevices)
         prefs.putBoolean(KEY_PUBLIC_REMINDER, settings.publicChargingReminder)
         prefs.putBoolean(KEY_AUTO_SWITCH_LOCK, settings.autoSwitchOnLock)
+        prefs.putBoolean(KEY_STORE_LOGS, settings.storeLogs)
     }
 
     fun trustedDeviceKeys(): Set<String> = prefs.getStringSet(KEY_TRUSTED_DEVICES)
@@ -52,6 +56,7 @@ class SettingsStore(private val prefs: Prefs) {
         const val KEY_REMEMBER_ALLOWED = "remember_allowed_devices"
         const val KEY_PUBLIC_REMINDER = "public_charging_reminder"
         const val KEY_AUTO_SWITCH_LOCK = "auto_switch_on_lock"
+        const val KEY_STORE_LOGS = "store_logs"
         const val KEY_TRUSTED_DEVICES = "trusted_devices"
         const val KEY_ONBOARDING_DONE = "onboarding_done"
     }
