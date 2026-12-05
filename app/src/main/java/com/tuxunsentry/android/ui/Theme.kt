@@ -84,7 +84,7 @@ private val Expressive = Palette(
     darkStatusTo = Color(0xFF452055),
 )
 
-fun paletteFor(name: String): Palette = when (name) {
+private fun paletteFor(name: String): Palette = when (name) {
     "vibrant" -> Vibrant
     "expressive" -> Expressive
     else -> TonalSpot
