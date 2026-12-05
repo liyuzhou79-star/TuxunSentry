@@ -319,6 +319,8 @@ fun HomeScreen(
     todayDenied: Int,
     pending: SentryState.PendingConfirm?,
     storageScan: SentryState.StorageScanState?,
+    crashNotice: Boolean = false,
+    onCrashNoticeDismiss: () -> Unit = {},
     onGoRecords: () -> Unit,
     onGoConfirm: () -> Unit,
 ) {
@@ -344,6 +346,40 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Spacer(modifier = Modifier.height(4.dp)) }
+        // 上次启动崩过：顶部提示一句，崩溃信息已自动复制到剪贴板。
+        if (crashNotice) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                    ),
+                    shape = MaterialTheme.shapes.extraLarge,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.WarningAmber,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Spacer(modifier = Modifier.size(12.dp))
+                        Text(
+                            text = Strings.crashNotice,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = onCrashNoticeDismiss) {
+                            Text(Strings.crashNoticeDismiss)
+                        }
+                    }
+                }
+            }
+        }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -715,12 +751,16 @@ fun SettingsScreen(
     usbOn: Boolean,
     storageOn: Boolean,
     switchLog: String,
+    crashLog: String? = null,
+    onCopyCrashLog: () -> Unit = {},
     onOpenOverlaySettings: () -> Unit,
     onOpenA11ySettings: () -> Unit,
     onOpenNotifySettings: () -> Unit,
     onOpenUsbSettings: () -> Unit,
     onOpenStorageSettings: () -> Unit,
 ) {
+    var showCrash by remember { mutableStateOf(false) }
+    var crashCopied by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -829,6 +869,26 @@ fun SettingsScreen(
                     Text(text = Strings.aboutHonest, style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(text = Strings.openSource, style = MaterialTheme.typography.bodyMedium)
+                    // 上次崩溃记录：能看全文、一键复制。
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = Strings.crashTitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = { showCrash = true; crashCopied = false },
+                            enabled = crashLog != null,
+                        ) {
+                            Text(if (crashLog != null) Strings.crashView else Strings.crashNone)
+                        }
+                    }
                     if (switchLog.isNotBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -841,6 +901,32 @@ fun SettingsScreen(
             }
         }
         item { Spacer(modifier = Modifier.height(8.dp)) }
+    }
+    // 崩溃记录弹窗：全文可滚，一键复制。
+    if (showCrash && crashLog != null) {
+        AlertDialog(
+            onDismissRequest = { showCrash = false },
+            title = { Text(Strings.crashTitle) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .androidx.compose.foundation.verticalScroll(
+                            androidx.compose.foundation.rememberScrollState(),
+                        ),
+                ) {
+                    Text(text = crashLog, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { onCopyCrashLog(); crashCopied = true }) {
+                    Text(if (crashCopied) Strings.crashCopied else Strings.crashCopy)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCrash = false }) { Text(Strings.close) }
+            },
+        )
     }
 }
 

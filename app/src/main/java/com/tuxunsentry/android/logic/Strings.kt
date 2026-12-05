@@ -141,6 +141,15 @@ object Strings {
     val openSource get() = tr("免费开源（GPLv3），不联网、不读位置、不读文件内容。", "Free and open source (GPLv3). No internet, no location, no file contents read.")
     val tapToOpenSettings get() = tr("点一下去开启", "Tap to enable")
 
+    // 崩溃记录（v0.1.1：崩溃自动复制到剪贴板）
+    val crashNotice get() = tr("上次启动崩溃了，崩溃信息已自动复制到剪贴板，发给开发者就能定位。", "The app crashed on last launch. The crash report was copied to the clipboard automatically — send it to the developer to find the cause.")
+    val crashNoticeDismiss get() = tr("知道了", "Got it")
+    val crashTitle get() = tr("上次崩溃记录", "Last crash report")
+    val crashView get() = tr("查看", "View")
+    val crashCopy get() = tr("复制到剪贴板", "Copy to clipboard")
+    val crashCopied get() = tr("已复制到剪贴板", "Copied to clipboard")
+    val crashNone get() = tr("没有崩溃记录", "No crash report")
+
     // 服务 / 通知
     val watchingNotification get() = tr("USB哨兵正在看守接口", "USB Sentry is watching the port")
     val suspiciousNotification get() = tr("发现可疑 USB 设备", "Suspicious USB device found")

@@ -37,6 +37,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.tuxunsentry.android.logic.CrashHandler
 import com.tuxunsentry.android.logic.Strings
 import com.tuxunsentry.android.logic.UsbClassifier
 import com.tuxunsentry.android.model.RecordResult
@@ -57,8 +58,12 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission(),
     ) { /* 用户拒绝也不影响主流程：可疑设备改走悬浮窗 */ }
 
+    private var pendingCrashNotice = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 上次启动崩过：崩溃信息再复制一次，主页顶部给提示。
+        pendingCrashNotice = CrashHandler.checkUnseenAndRecopy(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
@@ -72,6 +77,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             TuxunSentryTheme {
+                var crashNotice by remember { mutableStateOf(pendingCrashNotice) }
                 var showOnboarding by remember {
                     mutableStateOf(!SentryState.settingsStore.isOnboardingDone())
                 }
@@ -89,6 +95,11 @@ class MainActivity : ComponentActivity() {
                     )
                 } else {
                     SentryApp(
+                        crashNotice = crashNotice,
+                        onCrashNoticeDismiss = {
+                            crashNotice = false
+                            CrashHandler.markCrashSeen(this)
+                        },
                         onOpenOverlaySettings = {
                             startActivity(
                                 Intent(
@@ -233,6 +244,8 @@ private fun OnboardingGate(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SentryApp(
+    crashNotice: Boolean,
+    onCrashNoticeDismiss: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
     onOpenA11ySettings: () -> Unit,
     onOpenNotifySettings: () -> Unit,
@@ -320,6 +333,8 @@ private fun SentryApp(
                     todayDenied = todayDenied,
                     pending = pending,
                     storageScan = storageScan,
+                    crashNotice = crashNotice,
+                    onCrashNoticeDismiss = onCrashNoticeDismiss,
                     onGoRecords = { tab = 1 },
                     onGoConfirm = {
                         // 点「去确认」：没悬浮窗权限就弹 App 内弹窗
@@ -355,6 +370,8 @@ private fun SentryApp(
                     usbOn = true,
                     storageOn = android.os.Environment.isExternalStorageManager(),
                     switchLog = readSwitchLog(context),
+                    crashLog = remember { CrashHandler.readLastCrash(context) },
+                    onCopyCrashLog = { CrashHandler.copyLastCrashToClipboard(context) },
                     onOpenOverlaySettings = onOpenOverlaySettings,
                     onOpenA11ySettings = onOpenA11ySettings,
                     onOpenNotifySettings = onOpenNotifySettings,
