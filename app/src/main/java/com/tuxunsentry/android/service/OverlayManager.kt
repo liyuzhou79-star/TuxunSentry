@@ -56,10 +56,9 @@ private class OverlayLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
 
 /**
  * 悬浮确认窗：系统级悬浮窗里的确认卡。
- * 动效走真正的 M3 Expressive MotionScheme（material3 1.5.0）：
- * 卡片用默认空间弹簧从下往上进入、带一点缩放，收起用快速弹簧
- * 缩小淡出。之前自己拿 spring(DampingRatioMediumBouncy) 仿的
- * 那套已删掉。没有悬浮窗权限时不弹，改为只发通知。
+ * 动效走 M3 Expressive MotionScheme：卡片用默认空间弹簧从下往上
+ * 进入、带一点缩放，收起用快速弹簧缩小淡出。没有悬浮窗权限时
+ * 不弹，改为只发通知。
  */
 object OverlayManager {
     private var view: ComposeView? = null
@@ -73,7 +72,7 @@ object OverlayManager {
     fun show(context: Context, detection: Detection) {
         if (!canDrawOverlays(context)) return
         current = detection
-        // 确认窗弹出：系统短震一次（v0.1.1 设计卡写了要震，一直没接线）。
+        // 确认窗弹出：系统短震一次。
         VibrationHelper.vibrateOnce(context.applicationContext)
         val appContext = context.applicationContext
         if (view == null) {

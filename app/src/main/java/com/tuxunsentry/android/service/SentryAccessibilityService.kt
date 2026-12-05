@@ -43,9 +43,9 @@ class SentryAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        // v0.1.1 真机崩溃（魅族 20、安卓 16）：安卓 14+ 强制要求
-        // registerReceiver 带 RECEIVER_EXPORTED / RECEIVER_NOT_EXPORTED，
-        // 不带直接抛 SecurityException、无障碍服务一连上就崩。
+        // 安卓 14+ 强制要求 registerReceiver 带
+        // RECEIVER_EXPORTED / RECEIVER_NOT_EXPORTED，不带直接抛
+        // SecurityException、无障碍服务一连上就崩。
         // 这是内部广播，只收本 App 和系统发来的，用 NOT_EXPORTED。
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             registerReceiver(

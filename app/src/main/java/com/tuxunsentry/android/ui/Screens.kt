@@ -1,9 +1,7 @@
 package com.tuxunsentry.android.ui
 
-// v0.1.3 全量重做：旧排版（TopAppBar + 直角 NavigationBar、青色状态卡、
-// 连接卡＋今日记录卡那套）全部删掉。照 InstallerX Revived 三张截图的
-// 排版重画：淡紫底、大标题、分组白卡、悬浮胶囊导航栏。只学排版和风格，
-// 文案和内容全是 USB哨兵自己的。
+// 排版照 InstallerX Revived 三张截图：淡紫底、大标题、分组白卡、
+// 悬浮胶囊导航栏。只学排版和风格，文案和内容全是 USB哨兵自己的。
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,7 +38,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.WaterDrop
@@ -383,7 +380,7 @@ fun ConfirmCard(
 
 // ---------------------------------------------------------------- 首启权限页
 // 大标题＋副文案＋每项一白卡（标题＋状态字＋副文案＋未开时去开启按钮）
-// ＋「全部去开启」＋进入按钮。功能和原来一个不少。
+// ＋「全部去开启」＋进入按钮。
 
 data class OnboardingItem(
     val title: String,
@@ -492,7 +489,6 @@ fun OnboardingScreen(
 // ---------------------------------------------------------------- 主页
 // 照截图重画：大标题「主页」＋紫色渐变大状态卡＋两个并排数字卡
 // （今天插了几次／今天拒绝几次）＋「装置资讯」分组白卡＋外置存储卡。
-// 旧主页（状态卡＋本次连接卡＋今日记录卡）已删。
 
 @Composable
 fun HomeScreen(
@@ -728,7 +724,7 @@ private fun StatCard(
 }
 
 // ---------------------------------------------------------------- 外置存储卡
-// 内容沿用旧版（容量、文件系统、文件列表预览），只换白卡样式。
+// 容量、文件系统、文件列表预览，白卡样式。
 
 @Composable
 fun StorageCard(scan: SentryState.StorageScanState) {
@@ -962,7 +958,7 @@ private fun resultText(result: RecordResult): String = when (result) {
 }
 
 // ---------------------------------------------------------------- 设置页
-// 大标题「设定」＋分组：个人化（主题设定入口）、检测（4 个旧开关全留）、
+// 大标题「设定」＋分组：个人化（主题设定入口）、检测（4 个开关）、
 // 权限（6 项＋Shizuku 全留）、关于（关于页入口＋版本＋实话＋崩溃记录）。
 
 @Composable
@@ -1224,10 +1220,9 @@ fun SettingsScreen(
 }
 
 // ---------------------------------------------------------------- 主题设定页
-// 新增（v0.1.3）。照截图：返回圆钮＋标题；「主题风格」组只有
-// Google Material 3 一张选中卡（Miuix 不做）；悬浮底栏开关卡；
-// 「Google Material 3」组：模糊、主题模式（点按循环）、AMOLED、
-// 调色盘（点按循环）、颜色规格（固定 Expressive）、动态颜色。
+// 照截图：返回圆钮＋标题；「主题风格」组只有 Google Material 3 一张选中卡
+// （Miuix 不做）；「Google Material 3」组：模糊、主题模式（点按循环）、
+// AMOLED、调色盘（点按循环）、颜色规格（固定 Expressive）、动态颜色。
 // 每个开关都真的改外观，不许摆样子。
 
 @Composable
@@ -1298,15 +1293,6 @@ fun ThemeSettingsScreen(
                     RadioButton(selected = true, onClick = null)
                 }
             }
-        }
-        item {
-            SwitchRowCard(
-                icon = Icons.Filled.Style,
-                title = Strings.themeFloatingNav,
-                subtitle = Strings.themeFloatingNavDesc,
-                checked = settings.floatingNav,
-                onChange = { onSettingsChange(settings.copy(floatingNav = it)) },
-            )
         }
         item { SectionLabel(Strings.themeM3Section) }
         item {

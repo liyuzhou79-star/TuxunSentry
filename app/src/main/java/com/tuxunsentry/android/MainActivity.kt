@@ -1,7 +1,6 @@
 package com.tuxunsentry.android
 
-// v0.1.3 全量重做：旧 TopAppBar + 直角贴底 NavigationBar 全部删掉，
-// 换成底部悬浮胶囊导航栏（主页／记录／设定三项，选中项淡紫胶囊底）。
+// 底部导航是悬浮胶囊导航栏（主页／记录／设定三项，选中项淡紫胶囊底）。
 // 主题设置状态提到 setContent 顶层，改一个开关整 App 即时换肤。
 
 import android.Manifest
@@ -37,8 +36,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -525,40 +522,13 @@ private fun SentryApp(
                 onOpenStorageSettings = onOpenStorageSettings,
             )
         }
-        // 底部导航：悬浮胶囊栏（默认）或整宽贴底旧式栏（开关关掉时）。
+        // 底部导航：唯一底栏就是悬浮胶囊栏。
         if (showNav) {
-            if (settings.floatingNav) {
-                FloatingNavBar(
-                    tab = tab,
-                    blur = settings.blur,
-                    onTab = { tab = it },
-                )
-            } else {
-                Box(
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                ) {
-                    NavigationBar {
-                        NavigationBarItem(
-                            selected = tab == 0,
-                            onClick = { tab = 0 },
-                            icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                            label = { Text(Strings.home) },
-                        )
-                        NavigationBarItem(
-                            selected = tab == 1,
-                            onClick = { tab = 1 },
-                            icon = { Icon(Icons.Filled.History, contentDescription = null) },
-                            label = { Text(Strings.records) },
-                        )
-                        NavigationBarItem(
-                            selected = tab == 2,
-                            onClick = { tab = 2 },
-                            icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                            label = { Text(Strings.settings) },
-                        )
-                    }
-                }
-            }
+            FloatingNavBar(
+                tab = tab,
+                blur = settings.blur,
+                onTab = { tab = it },
+            )
         }
     }
 

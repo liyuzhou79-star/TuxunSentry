@@ -105,8 +105,8 @@ class UsbMonitorService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
         }
-        // v0.1.1 同款隐患：安卓 14+ 上 registerReceiver 不带 flag
-        // 直接抛 SecurityException。系统广播（USB / 电池 / 锁屏）
+        // 安卓 14+ 上 registerReceiver 不带 flag 直接抛
+        // SecurityException。系统广播（USB / 电池 / 锁屏）
         // 用 RECEIVER_NOT_EXPORTED 照样能收到，只是不收别的 App 发来的。
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -117,8 +117,8 @@ class UsbMonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // v0.1.0 教训：watchNotification 里的小图标一旦解析失败，
-        // startForeground 直接抛、服务连带整个 App 一启动就崩。
+        // watchNotification 里的小图标一旦解析失败，startForeground
+        // 直接抛、服务连带整个 App 一启动就崩。
         // 这里兜底两次：先正常通知，失败换系统图标的最简通知，
         // 再失败也只记日志，绝不让 startForeground 崩掉进程。
         try {

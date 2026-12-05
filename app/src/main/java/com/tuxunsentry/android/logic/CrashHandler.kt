@@ -13,7 +13,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 崩溃自动复制到剪贴板（v0.1.1）：
+ * 崩溃自动复制到剪贴板：
  * 抓到未捕获异常就把版本、机型、安卓版本、时间、堆栈写进
  * filesDir/crash-logs/last-crash.txt，同时自动复制全文到剪贴板，
  * 再交回默认 handler 让系统正常报崩溃。

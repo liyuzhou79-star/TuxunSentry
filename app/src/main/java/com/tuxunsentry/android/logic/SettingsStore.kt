@@ -6,7 +6,7 @@ interface Prefs {
     fun putBoolean(key: String, value: Boolean)
     fun getStringSet(key: String): Set<String>
     fun putStringSet(key: String, value: Set<String>)
-    // v0.1.3 主题设置用：老实现（单测里的 MemoryPrefs）不重写也能编，
+    // 主题设置用：单测里的 MemoryPrefs 不重写也能编，
     // 默认返回缺省值；Android 侧 SharedPrefs 必须重写这两个。
     fun getString(key: String, default: String): String = default
     fun putString(key: String, value: String) {}
@@ -25,8 +25,6 @@ data class SentrySettings(
     val amoled: Boolean = false,
     /** 动态颜色：Android 12+ 用系统取色，12 以下忽略。 */
     val dynamicColor: Boolean = true,
-    /** 悬浮底栏：开＝底部悬浮胶囊导航栏，关＝整宽贴底旧式底栏。 */
-    val floatingNav: Boolean = true,
     /** 模糊效果：开＝胶囊栏半透明，关＝实色。 */
     val blur: Boolean = true,
     /** 调色盘：tonal_spot / vibrant / expressive。 */
@@ -44,7 +42,6 @@ class SettingsStore(private val prefs: Prefs) {
         themeMode = prefs.getString(KEY_THEME_MODE, "system"),
         amoled = prefs.getBoolean(KEY_AMOLED, false),
         dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true),
-        floatingNav = prefs.getBoolean(KEY_FLOATING_NAV, true),
         blur = prefs.getBoolean(KEY_BLUR, true),
         palette = prefs.getString(KEY_PALETTE, "tonal_spot"),
     )
@@ -58,7 +55,6 @@ class SettingsStore(private val prefs: Prefs) {
         prefs.putString(KEY_THEME_MODE, settings.themeMode)
         prefs.putBoolean(KEY_AMOLED, settings.amoled)
         prefs.putBoolean(KEY_DYNAMIC_COLOR, settings.dynamicColor)
-        prefs.putBoolean(KEY_FLOATING_NAV, settings.floatingNav)
         prefs.putBoolean(KEY_BLUR, settings.blur)
         prefs.putString(KEY_PALETTE, settings.palette)
     }
@@ -90,7 +86,6 @@ class SettingsStore(private val prefs: Prefs) {
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_AMOLED = "theme_amoled"
         const val KEY_DYNAMIC_COLOR = "theme_dynamic_color"
-        const val KEY_FLOATING_NAV = "theme_floating_nav"
         const val KEY_BLUR = "theme_blur"
         const val KEY_PALETTE = "theme_palette"
     }

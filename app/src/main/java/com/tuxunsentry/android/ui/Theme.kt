@@ -17,9 +17,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.tuxunsentry.android.logic.SentrySettings
 
-// v0.1.3 全量重做：旧青色调色板全部删掉，换成照 InstallerX 截图量的
-// 紫色调。三个调色盘（Tonal Spot / Vibrant / Expressive）都是同一套
-// 紫色系、不同饱和度；动态颜色开时（Android 12+）走系统取色。
+// 紫色调色板（照 InstallerX 截图量的紫色调）。三个调色盘
+// （Tonal Spot / Vibrant / Expressive）都是同一套紫色系、不同饱和度；
+// 动态颜色开时（Android 12+）走系统取色。
 
 /** 一个调色盘的种子色：浅色和深色各一套，由此拼出完整 ColorScheme。 */
 private data class Palette(

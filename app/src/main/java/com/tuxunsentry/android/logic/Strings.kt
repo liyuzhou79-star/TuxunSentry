@@ -155,13 +155,11 @@ object Strings {
     val openSource get() = tr("免费开源（GPLv3），不联网、不读位置、不读文件内容。", "Free and open source (GPLv3). No internet, no location, no file contents read.")
     val tapToOpenSettings get() = tr("点一下去开启", "Tap to enable")
 
-    // 主题设定页（v0.1.3：只做 Google Material 3，Miuix 不做）
+    // 主题设定页（只做 Google Material 3，Miuix 不做）
     val themeTitle get() = tr("主题设定", "Theme settings")
     val themeStyleSection get() = tr("主题风格", "Theme style")
     val themeStyleM3 get() = tr("Google Material 3", "Google Material 3")
     val themeStyleM3Desc get() = tr("标准 Material Design 界面", "Standard Material Design interface")
-    val themeFloatingNav get() = tr("启用悬浮底栏", "Floating bottom bar")
-    val themeFloatingNavDesc get() = tr("在屏幕底部显示悬浮样式的导航栏", "Show a floating navigation bar at the bottom of the screen")
     val themeM3Section get() = tr("Google Material 3", "Google Material 3")
     val themeBlur get() = tr("启用模糊效果", "Blur effect")
     val themeBlurDesc get() = tr("为应用程式启用模糊效果", "Enable the blur effect for the app")
@@ -192,7 +190,7 @@ object Strings {
         else -> themePaletteTonalSpot
     }
 
-    // 崩溃记录（v0.1.1：崩溃自动复制到剪贴板）
+    // 崩溃记录（崩溃自动复制到剪贴板）
     val crashNotice get() = tr("上次启动崩溃了，崩溃信息已自动复制到剪贴板，发给开发者就能定位。", "The app crashed on last launch. The crash report was copied to the clipboard automatically — send it to the developer to find the cause.")
     val crashNoticeDismiss get() = tr("知道了", "Got it")
     val crashTitle get() = tr("上次崩溃记录", "Last crash report")
@@ -231,7 +229,7 @@ object Strings {
     val onboardingOpenAll get() = tr("全部去开启", "Enable them all")
     val permReady get() = tr("就绪", "Ready")
 
-    // Shizuku 辅通道（v0.1.2：可选，不强制）
+    // Shizuku 辅通道（可选，不强制）
     val shizukuTitle get() = tr("Shizuku（可选）", "Shizuku (optional)")
     val shizukuDesc get() = tr("装了 Shizuku，切回仅充电会走 shell 通道，更快更稳；没有它也能用", "With Shizuku installed, switching back to charging-only uses the shell channel — faster and steadier. The app works fine without it.")
     val shizukuNotInstalled get() = tr("未安装", "Not installed")
@@ -239,7 +237,7 @@ object Strings {
     val shizukuNoPermission get() = tr("去授权", "Authorize")
     val shizukuReady get() = tr("已就绪", "Ready")
 
-    // 关于页（v0.1.2：照 InstallerX 关于页的样子，稍作变化不照抄）
+    // 关于页（照 InstallerX 关于页的样子，稍作变化不照抄）
     val aboutTitle get() = tr("关于", "About")
     val aboutAppName get() = tr("USB哨兵", "USB Sentry")
     val aboutSourceTitle get() = tr("查看原始码", "View source code")

@@ -315,8 +315,7 @@ object SentryState {
      * getExternalFilesDirs() 里找（非主存储的那条），再截出卷根。
      * 没开「全部文件访问」就直接报 Unavailable，不偷偷用别的办法读。
      */
-    // 存储扫描跑在 IO 协程里（v0.1.2：原来是裸 Thread，改成
-    // 显式依赖 kotlinx-coroutines 的作用域）。
+    // 存储扫描跑在 IO 协程作用域里。
     private val scanScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     fun scanStorage(context: Context) {

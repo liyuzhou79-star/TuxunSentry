@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
  * 只做两件事：①看 Shizuku 在不在、能不能用；②切回仅充电时
  * 优先走 shell 命令 `svc usb setFunctions`（不带参数 = 仅充电，
  * AOSP 原文："If function is blank, sets to charging."）。
- * 没有 Shizuku、没运行、没授权，任何一步不行都落回原来的
+ * 没有 Shizuku、没运行、没授权，任何一步不行都落回
  * 无障碍路线，绝不强制、不卡人。
  */
 object ShizukuHelper {
